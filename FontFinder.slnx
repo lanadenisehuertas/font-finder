@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FontFinder.App/FontFinder.App.csproj" />
+    <Project Path="src/FontFinder.Core/FontFinder.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FontFinder.Tests/FontFinder.Tests.csproj" />
+  </Folder>
+</Solution>
