@@ -43,7 +43,7 @@ public sealed class CompareSheet : Sheet
         var save = Kit.Button("Save to a project", () => Palette.Open(new SaveSheet(Model, Palette, Picks)), id: "Save to a project"); save.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(save, Dock.Right); if (Picks.Count > 0) _tools.Children.Add(save);
         _tools.Children.Add(Kit.Choices("Layout", [("Stacked", "Stacked"), ("Same place", "Same place"), ("Headline and body", "Pair")], _mode, m => { _mode = m; Build(); }));
         var picks = Picks; _shown = Math.Clamp(_shown, 0, Math.Max(0, picks.Count - 1));
-        if (picks.Count == 0) { _body.Children.Add(Kit.Quiet("Choose the specimens to compare above.").Pad(Kit.Gutter, 12, 0, 0)); return; }
+        if (picks.Count == 0) { _body.Children.Add(Kit.Quiet("Choose the fonts to compare above.").Pad(Kit.Gutter, 12, 0, 0)); return; }
         if (_mode == "Pair") Pair(picks);
         else if (_mode == "Same place")
         {
@@ -106,7 +106,7 @@ public sealed class CompareSheet : Sheet
             var box = new TextBox { Text = text(), Tag = "Text for the " + role.ToLowerInvariant(), AcceptsReturn = role == "Body", TextWrapping = TextWrapping.Wrap, MaxHeight = 90, Margin = new Thickness(Kit.Gutter, 2, Kit.Gutter, 2) }.Named($"{role} text"); box.TextChanged += (_, _) => { set(box.Text); view.Refresh(); };
             _body.Children.Add(Kit.Hairline()); _body.Children.Add(label); _body.Children.Add(box); _body.Children.Add(view); _body.Children.Add(bad);
         }
-        Half(top, "Headline", Math.Max(32, Model.Sample.SizePx), () => _headline.Length > 0 ? _headline : Model.IsPlaceholder ? "" : Model.Sample.Text, t => _headline = t, "Morning coffee, all day");
-        Half(under, "Body", 16, () => _bodyText, t => _bodyText = t, "Slow-brewed coffee, warm bread and a table by the window. The kitchen opens at seven and closes when the last pan is clean.");
+        Half(top, "Headline", Math.Max(32, Model.Sample.SizePx), () => _headline.Length > 0 ? _headline : Model.IsPlaceholder ? "" : Model.Sample.Text, t => _headline = t, "Breakfast until 11");
+        Half(under, "Body", 16, () => _bodyText, t => _bodyText = t, "We open at 7 and serve breakfast until 11. The kitchen closes at 9 in the evening, and last orders are at 8:30.");
     }
 }

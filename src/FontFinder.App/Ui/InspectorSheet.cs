@@ -24,7 +24,7 @@ public sealed class InspectorSheet : Sheet
     public InspectorSheet(AppModel model, PaletteWindow window, Pick pick, Action<Pick>? replace = null) : base(model, window)
     {
         (_pick, _replace, _from) = (pick, replace, pick.Custom ? "" : pick.Style);
-        _face = model.Catalog.Faces.TryGetValue(pick.Face, out var f) ? f : throw new InvalidOperationException("The font is not in the catalog.");
+        _face = model.Catalog.Faces.TryGetValue(pick.Face, out var f) ? f : throw new InvalidOperationException("This font is no longer in the list.");
         model.Library.Tried(pick.Face);
         _big = new SpecimenView(model) { FitsHeight = true, Margin = new Thickness(Kit.Gutter, 0, 0, 0), Source = (w, s) => Specimens.ForDetail(Model, _pick, _face, w, 2600, s) };
         _big.Drawn += _ => Say();
@@ -87,8 +87,8 @@ public sealed class InspectorSheet : Sheet
             parts.Add(Words.Status(_face));
             _good.Text = string.Join(" · ", parts);
         }
-        else if (_face.Status == FontStatus.Unavailable) { _bad.Text = "The file is not reachable. The saved settings are kept until it returns."; _bad.Show(true); _good.Text = string.Join("\n", _face.Paths); }
-        _own.Show(_pick.Own != Overrides.None); _own.Text = "This specimen has its own settings and does not follow the shared sample.";
+        else if (_face.Status == FontStatus.Unavailable) { _bad.Text = "The file cannot be found. Your saved settings are kept and work again when it is back."; _bad.Show(true); _good.Text = string.Join("\n", _face.Paths); }
+        _own.Show(_pick.Own != Overrides.None); _own.Text = "This preview has its own settings and ignores the ones at the top.";
     }
 
     private void Marks()
@@ -208,8 +208,8 @@ public sealed class InspectorSheet : Sheet
         Line("Suggested moods", string.Join(", ", i.Moods)); Line("Your tags", _face.Tags.Count > 0 ? string.Join(", ", _face.Tags.Order()) : "None");
         _details.Children.Add(Kit.Button("Edit tags", () => Palette.Open(new TagSheet(Model, Palette, [new Row(_pick, _face, null, false)]))).With(b => b.HorizontalAlignment = HorizontalAlignment.Left).Pad(0, 0, 0, 10));
         var license = Kit.Field("License note", Model.Library.License(_face.Id.Hash) ?? "", s => Model.Library.SetLicense(_face.Id.Hash, s), "Unknown. Type a note or link"); license.Margin = new Thickness(0, 0, 0, 4); _details.Children.Add(Kit.Quiet("License note").Pad(0, 0, 0, 2)); _details.Children.Add(license);
-        _details.Children.Add(Kit.Quiet("Only what you write here is shown. Font Finder never guesses usage rights.").Wrapped().Pad(0, 0, 0, 10));
-        Line("Status", Words.Status(_face) + (_face.Status == FontStatus.Installed ? ". Each editor decides for itself which fonts it lists." : "."));
+        _details.Children.Add(Kit.Quiet("Font Finder does not check licenses. It shows only the note you write here.").Wrapped().Pad(0, 0, 0, 10));
+        Line("Status", Words.Status(_face) + (_face.Status == FontStatus.Installed ? ". Each design app decides which fonts it lists." : "."));
         Line("PostScript name", i.PostScript); Line("Version", i.Version); Line("Foundry", i.Foundry); if (i.LegacyFamily != i.Family) Line("Name in older apps", i.LegacyFamily);
         Line("Weight and width class", $"{i.Weight}, {i.WidthClass}"); Line("Glyphs", $"{i.GlyphCount:N0}"); Line("Scripts", string.Join(", ", i.Scripts)); Line("Color formats", string.Join(", ", i.ColorFormats));
         Line(_face.Paths.Length > 1 ? $"{_face.Paths.Length} identical copies" : "File", string.Join("\n", _face.Paths) + (_face.Id.Index > 0 ? $"\nFace {_face.Id.Index + 1} in the collection" : ""));
@@ -226,11 +226,11 @@ public sealed class InspectorSheet : Sheet
             Kit.Item("Add a second setting to the shortlist", () => Model.Add(_pick)),
             "-", Kit.Item("Show the file", () => { if (!Shell.Native.Reveal(_face.Paths[0])) Model.Say("The file is no longer there."); }, enabled: there),
             _face.Status == FontStatus.PreviewOnly ? Kit.Item("How to install this font", Install) : null,
-            _pick.Own != Overrides.None ? Kit.Item("Follow the shared sample again", () => Set(_pick with { Own = Overrides.None })) : null,
+            _pick.Own != Overrides.None ? Kit.Item("Use the settings at the top again", () => Set(_pick with { Own = Overrides.None })) : null,
             "-", Kit.Item("Delete this font", () => Palette.Open(new DeleteSheet(Model, Palette, [_face.Family])), enabled: there));
     }
 
-    private void Install() => Model.Say("Windows can install this font if its license allows it. Open the Windows preview and press Install there. The status here updates by itself.", "Open preview", () =>
+    private void Install() => Model.Say("Check the font's license first. Then open the Windows preview and press Install. Font Finder notices by itself.", "Open preview", () =>
     {
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_face.Paths[0]) { UseShellExecute = true }); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException) { Model.Say("Windows could not open this file."); }
     });

@@ -23,9 +23,9 @@ public sealed class TypePanel : StackPanel
         box.Children.Add(Kit.Choices("Alignment", [("Left", TextAlign.Left), ("Center", TextAlign.Center), ("Right", TextAlign.Right)], s.Align, a => Set(x => x with { Align = a, Wrap = a != TextAlign.Left || x.Wrap })));
         var checks = new WrapPanel(); box.Children.Add(checks);
         void Check(string t, bool on, Action<bool> a, string tip) { var c = Kit.Check(t, on, a); c.Margin = new Thickness(0, 0, 16, 0); c.ToolTip = tip; checks.Children.Add(c); }
-        Check("Target width", s.ShowWidth, on => Set(x => x with { ShowWidth = on }), "Mark a width on every specimen and flag lines that do not fit");
+        Check("Target width", s.ShowWidth, on => Set(x => x with { ShowWidth = on }), "Mark a width on every preview and flag lines that do not fit");
         Check("Wrap at the width", s.Wrap, on => Set(x => x with { Wrap = on }), "Break lines at the target width");
-        Check("Shrink to fit", s.Fit, on => Set(x => x with { Fit = on }), "Reduce each specimen until it fits, and say at what size it does");
+        Check("Shrink to fit", s.Fit, on => Set(x => x with { Fit = on }), "Make each preview smaller until it fits, and show that size");
         Check("Show substitutes for missing characters", s.Fallback, on => Set(x => x with { Fallback = on }), "Draw missing characters in another font and name that font. They still count as missing");
         var colors = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; box.Children.Add(colors);
         void Color(string t, uint? now, Func<Sample, uint?, Sample> set)
@@ -43,8 +43,8 @@ public static class Samples
 {
     public static readonly (string Name, string Text)[] Basic =
     [
-        ("Wordmark", "Halden & Rowe"), ("Headline", "Fresh bread, every morning"),
-        ("Paragraph", "The window opens at seven. By then the first loaves are cooling, the kettle is on, and somebody is already waiting outside with a paper bag and exact change."),
+        ("Wordmark", "Santos & Reyes"), ("Headline", "Open daily, 7 am to 9 pm"),
+        ("Paragraph", "We start baking at 5 and open at 7. The sourdough usually sells out by noon, so order the day before if you need more than four loaves."),
         ("Numbers", "0123456789  $12.50  €48  £9.99  ₱250  30%"), ("Punctuation", "“Quote” ‘single’ (round) [square] — – - … ! ? & @ # * / ; :"),
     ];
     public static readonly (string Name, string Text)[] Scripts =

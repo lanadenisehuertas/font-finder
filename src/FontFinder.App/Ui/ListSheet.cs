@@ -117,12 +117,12 @@ public sealed class ListSheet : Sheet
         if (Model.Catalog.Families.Length == 0)
         {
             _empty.Children.Add(Kit.Heading(Model.Progress.Running ? "Reading your fonts" : "No fonts yet"));
-            _empty.Children.Add(Kit.Quiet(Model.Progress.Running ? "Families appear here as they are read. The files are only opened, never changed." : "Drop a font file or folder here, or add one from the menu.").Wrapped().Pad(0, 4, 0, 0));
+            _empty.Children.Add(Kit.Quiet(Model.Progress.Running ? "Font Finder is reading the fonts on this PC. They appear here as it goes. The files are not changed." : "Font Finder shows fonts that are already on this PC. Drop a font file or folder here, or add one from the menu.").Wrapped().Pad(0, 4, 0, 0));
             return;
         }
         var reasons = FilterEngine.Explain(Model.Catalog, Model.Search, Model.Filters, Model.Context);
-        _empty.Children.Add(Kit.Heading("No family matches all of this"));
-        _empty.Children.Add(Kit.Quiet(Model.Filters.Count > 1 ? "Style filters must hold in one real style, so a family with only a separate Bold and a separate Italic does not count as bold italic." : Model.Search.Length > 0 ? $"Nothing is called “{Model.Search}”, and no tag, foundry or file name contains it." : "").Wrapped().Pad(0, 4, 0, 12));
+        _empty.Children.Add(Kit.Heading("No font matches all of these filters"));
+        _empty.Children.Add(Kit.Quiet(Model.Filters.Count > 1 ? "All style filters must match the same style. A family with a Bold and an Italic but no Bold Italic is left out." : Model.Search.Length > 0 ? $"Nothing is called “{Model.Search}”, and no tag, foundry or file name contains it." : "").Wrapped().Pad(0, 4, 0, 12));
         foreach (var (f, gains) in reasons.Take(5)) _empty.Children.Add(Kit.Button($"Remove {FilterSheet.Label(f)}: {Words.Count(gains, "family", "families")}", () => Model.Toggle(f)).With(b => b.HorizontalAlignment = HorizontalAlignment.Left).Pad(0, 0, 0, 6));
         if (Model.Search.Length > 0) _empty.Children.Add(Kit.Button("Clear the search", () => _find.Text = "").With(b => b.HorizontalAlignment = HorizontalAlignment.Left).Pad(0, 0, 0, 6));
         if (reasons.Count == 0 && Model.Filters.Count > 0) _empty.Children.Add(Kit.Button("Reset all filters", Reset).With(b => b.HorizontalAlignment = HorizontalAlignment.Left));

@@ -6,7 +6,6 @@
     <RootNamespace>FontFinder.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
     <Product>Font Finder</Product>
     <AssemblyTitle>Font Finder</AssemblyTitle>
     <StartupObject>FontFinder.App.Program</StartupObject>

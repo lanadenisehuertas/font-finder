@@ -51,7 +51,7 @@ public sealed class SaveSheet : Sheet
             box.Children.Add(name.Pad(0, 0, 0, 4)); box.Children.Add(note.Pad(0, 0, 0, 14)); _rows.Add((p, name, note));
         }
         _text = Kit.Check("Save the sample text too", false, _ => { }); _text.IsEnabled = !model.IsPlaceholder; box.Children.Add(_text);
-        box.Children.Add(Kit.Quiet("Your text is never written to disk unless you tick this.").Wrapped().Pad(24, 0, 0, 0));
+        box.Children.Add(Kit.Quiet("Your text is saved on this PC only if you tick this.").Wrapped().Pad(24, 0, 0, 0));
         var save = Kit.Button("Save", Save, "Primary", "Save choices"); var foot = new DockPanel { Margin = new Thickness(Kit.Gutter, 8, Kit.Gutter, 8) }; save.HorizontalAlignment = HorizontalAlignment.Right; foot.Children.Add(save);
         var root = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); var line = Kit.Hairline(); DockPanel.SetDock(line, Dock.Bottom); root.Children.Add(foot); root.Children.Add(line); root.Children.Add(Scroller(box)); Content = root;
         foreach (var p in model.Library.Projects()) { var b = Kit.Toggle(p.Name, false, _ => { _new.Text = ""; Choose(p.Id); }, "Project " + p.Name); b.Tag = p.Id; b.Margin = new Thickness(0, 0, 6, 6); _projects.Children.Add(b); }
@@ -89,7 +89,7 @@ public sealed class ProjectsSheet : Sheet
         var name = new TextBox { Tag = "New project or client" }.Named("New project name"); var add = Kit.Button("Add", () => { if (name.Text.Trim().Length > 0) Palette.Open(new ProjectSheet(Model, Palette, Model.Library.AddProject(name.Text))); }); add.Margin = new Thickness(6, 0, 0, 0);
         name.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && name.Text.Trim().Length > 0) { e.Handled = true; Palette.Open(new ProjectSheet(Model, Palette, Model.Library.AddProject(name.Text))); } };
         var row = new DockPanel { Margin = new Thickness(Kit.Gutter, 12, Kit.Gutter, 12) }; DockPanel.SetDock(add, Dock.Right); row.Children.Add(add); row.Children.Add(name); _body.Children.Add(row);
-        if (projects.Count == 0) _body.Children.Add(Kit.Quiet("Projects keep the exact face, size, spacing, axes and features you chose, so you can come back to them. Save a style from its page or from a comparison.").Wrapped().Pad(Kit.Gutter, 0, Kit.Gutter, 0));
+        if (projects.Count == 0) _body.Children.Add(Kit.Quiet("A project keeps a font together with its size, spacing, axes and features. To add one, open a font or a comparison and choose Save to a project.").Wrapped().Pad(Kit.Gutter, 0, Kit.Gutter, 0));
         foreach (var p in projects)
         {
             var b = Kit.Button("", () => Palette.Open(new ProjectSheet(Model, Palette, p.Id)), "Plain", "Project " + p.Name).Named($"{p.Name}, {Words.Count(choices[p.Id].Count(), "choice", "choices")}"); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(Kit.Gutter, 8, Kit.Gutter, 8);
@@ -133,7 +133,7 @@ public sealed class ProjectSheet : Sheet
             var view = new SpecimenView(Model) { FitsHeight = true, MaxHeight = 300, Margin = new Thickness(Kit.Gutter, 0, 0, 0), Line = c.Spec.Target, Fill = pick.Own.Background, Source = (w, s) => Specimens.ForDetail(Model, pick, face!, w, 600, s) };
             view.Drawn += r => { bad.Text = Specimens.Problems(Model, pick, r); bad.Show(bad.Text.Length > 0); }; _body.Children.Add(view); _body.Children.Add(bad);
         }
-        else _body.Children.Add(Kit.Bad($"The font is not available now. Last seen at {c.Path}. The choice is kept and works again when the file returns.").Wrapped().Pad(Kit.Gutter, 4, Kit.Gutter, 4));
+        else _body.Children.Add(Kit.Bad($"This font cannot be found. It was last at {c.Path}. Your choice is kept and works again when the file is back.").Wrapped().Pad(Kit.Gutter, 4, Kit.Gutter, 4));
         var facts = new List<string> { $"{Kit.Number(c.Spec.SizePx)} px", $"tracking {Kit.Number(c.Spec.Tracking)}" }; if (c.Spec.LineHeight > 0) facts.Add($"line height {Kit.Number(c.Spec.LineHeight)}"); if (c.Axes.Count > 0) facts.Add(Pick.AxisText(c.Axes)); if (c.Spec.Features.Count > 0) facts.Add(string.Join(", ", c.Spec.Features.Select(f => $"{f.Key} {(f.Value == 0 ? "off" : "on")}"))); if (c.Text is null) facts.Add("sample text not saved");
         _body.Children.Add(Kit.Quiet(string.Join(" · ", facts)).Wrapped().Pad(Kit.Gutter, 4, Kit.Gutter, 4).Tagged("Saved settings " + c.Name));
         var note = Kit.Field("Note for " + c.Name, c.Note, s => Model.Library.UpdateChoice(c with { Note = s }), "Note"); var license = Kit.Field("License note for " + c.Name, c.License, s => Model.Library.UpdateChoice(c with { License = s }), "License: Unknown");

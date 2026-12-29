@@ -73,7 +73,7 @@ public sealed class GlyphSheet : Sheet
     private void Show(GlyphItem g)
     {
         _shown = g; _name.Text = g.CodePoint > 0 ? $"U+{g.CodePoint:X4}" : "No Unicode value"; _copy.IsEnabled = g.CodePoint > 0;
-        _facts.Text = g.CodePoint > 0 ? $"{Readable(CharUnicodeInfo.GetUnicodeCategory(g.CodePoint))} · glyph {g.Glyph}{(CharUnicodeInfo.GetUnicodeCategory(g.CodePoint) == UnicodeCategory.PrivateUse ? "\nPrivate use: other fonts show something else for this character." : "")}" : $"Glyph {g.Glyph}. It is reached through an OpenType feature or a combination, so it cannot be copied as text.";
+        _facts.Text = g.CodePoint > 0 ? $"{Readable(CharUnicodeInfo.GetUnicodeCategory(g.CodePoint))} · glyph {g.Glyph}{(CharUnicodeInfo.GetUnicodeCategory(g.CodePoint) == UnicodeCategory.PrivateUse ? "\nPrivate use: other fonts show something else for this character." : "")}" : $"Glyph {g.Glyph}. It appears only through an OpenType feature or a letter combination, so it cannot be copied as text.";
         _big.Refresh();
     }
     private static string Readable(UnicodeCategory c) => System.Text.RegularExpressions.Regex.Replace(c.ToString(), "(?<=[a-z])(?=[A-Z])", " ");

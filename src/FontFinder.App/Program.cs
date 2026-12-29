@@ -25,7 +25,7 @@ public static class Program
         Bench.Reached("Theme"); AppModel model;
         try { model = opening.GetAwaiter().GetResult(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException) { MessageBox.Show($"Font Finder cannot use its data folder.\n\n{folder}\n\n{e.Message}", "Font Finder"); return 1; }
-        app.DispatcherUnhandledException += (_, e) => { Report(folder, e.Exception); model.Say("Something went wrong, but your library is safe. Details are in error.txt in the data folder."); e.Handled = true; };
+        app.DispatcherUnhandledException += (_, e) => { Report(folder, e.Exception); model.Say("Something went wrong. Details are in error.txt in the data folder."); e.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Report(folder, e.ExceptionObject as Exception);
         Theme.Apply(app.Resources, model.Library.Get("theme") ?? "System");
         Bench.Reached("Library open"); model.Preload(); var window = new PaletteWindow(model); Bench.Reached("Window built");
