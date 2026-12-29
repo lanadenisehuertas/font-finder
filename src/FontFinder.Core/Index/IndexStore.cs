@@ -1,0 +1,93 @@
+using System.Text.Json;
+using FontFinder.Core.Fonts;
+using Microsoft.Data.Sqlite;
+
+namespace FontFinder.Core.Index;
+
+public sealed record IndexedFile(string Path, long Size, long Stamp, string Hash, string? Error, bool Missing, long Added);
+public sealed record IndexedFace(string Hash, FaceInfo Info);
+
+/// <summary>The rebuildable part: files on disk and what their faces contain. Losing it costs a rescan, nothing else.</summary>
+public sealed class IndexStore : IDisposable
+{
+    private const string Version = "1";
+    private const string Schema = """
+        CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY COLLATE NOCASE, size INTEGER, stamp INTEGER, hash TEXT, error TEXT, missing INTEGER DEFAULT 0, added INTEGER);
+        CREATE INDEX IF NOT EXISTS files_hash ON files(hash);
+        CREATE TABLE IF NOT EXISTS faces(hash TEXT, idx INTEGER, info TEXT, ranges BLOB, PRIMARY KEY(hash, idx)) WITHOUT ROWID;
+        """;
+    private readonly Database _db;
+    /// <summary>True when a damaged index was set aside and a new one started.</summary>
+    public bool WasRebuilt { get; }
+
+    public IndexStore(string path)
+    {
+        try { _db = new Database(path, Schema); }
+        catch (SqliteException)
+        {
+            foreach (var suffix in (string[])["", "-wal", "-shm"]) File.Delete(path + suffix);
+            _db = new Database(path, Schema);
+            WasRebuilt = true;
+        }
+        if (_db.Query("SELECT value FROM meta WHERE key='version'", r => r.GetString(0)).FirstOrDefault() is var v && v != Version)
+        {
+            if (v is not null) _db.Run("DELETE FROM files; DELETE FROM faces;");
+            _db.Run("INSERT OR REPLACE INTO meta VALUES('version',$1)", Version);
+        }
+    }
+
+    public List<IndexedFile> Files() => _db.Query("SELECT path,size,stamp,hash,error,missing,added FROM files",
+        r => new IndexedFile(r.GetString(0), r.GetInt64(1), r.GetInt64(2), string.Intern(r.GetString(3)), r.IsDBNull(4) ? null : r.GetString(4), r.GetInt64(5) != 0, r.GetInt64(6)));
+
+    public List<IndexedFace> Faces()
+    {
+        var pool = new Dictionary<string, string>();
+        string S(string s) => pool.TryGetValue(s, out var p) ? p : pool[s] = s;
+        var lists = new Dictionary<string, string[]>();
+        string[] L(string[] a) { if (a.Length == 0) return []; var k = string.Join('\n', a); return lists.TryGetValue(k, out var p) ? p : lists[k] = a.Select(S).ToArray(); }
+        return _db.Query("SELECT hash,info FROM faces", r =>
+        {
+            var f = JsonSerializer.Deserialize(r.GetString(1), FontJson.Default.FaceInfo)!;
+            return new IndexedFace(string.Intern(r.GetString(0)), f with
+            {
+                Family = S(f.Family ?? ""), Style = S(f.Style ?? "Regular"), LegacyFamily = S(f.LegacyFamily ?? ""), Foundry = S(f.Foundry ?? ""), Version = S(f.Version ?? ""),
+                FullName = S(f.FullName ?? ""), PostScript = f.PostScript ?? "", Form = S(f.Form ?? ""), FormEvidence = S(f.FormEvidence ?? ""), SampleGlyphs = f.SampleGlyphs ?? "",
+                Features = L(f.Features ?? []), Scripts = L(f.Scripts ?? []), FineTags = L(f.FineTags ?? []), Moods = L(f.Moods ?? []), Aliases = L(f.Aliases ?? []), ColorFormats = L(f.ColorFormats ?? []),
+                Axes = f.Axes ?? [], Instances = f.Instances ?? [], Panose = [],
+            });
+        });
+    }
+
+    public bool HasFaces(string hash) => _db.Query("SELECT 1 FROM faces WHERE hash=$1 LIMIT 1", _ => 1, hash).Count > 0;
+
+    public void Save(IReadOnlyList<(FileReport Report, long Size, long Stamp, long Added)> batch) => _db.Transaction(() =>
+    {
+        foreach (var (r, size, stamp, added) in batch)
+        {
+            _db.Run("INSERT INTO files VALUES($1,$2,$3,$4,$5,0,$6) ON CONFLICT(path) DO UPDATE SET size=$2,stamp=$3,hash=$4,error=$5,missing=0", r.Path, size, stamp, r.Hash, r.Error, added);
+            for (var i = 0; i < r.Faces.Length; i++)
+                _db.Run("INSERT OR REPLACE INTO faces VALUES($1,$2,$3,$4)", r.Hash, r.Faces[i].Index, JsonSerializer.Serialize(r.Faces[i], FontJson.Default.FaceInfo), Coverage.Pack(r.Ranges[i]));
+        }
+    });
+
+    public void SetMissing(IEnumerable<string> paths, bool missing) => _db.Transaction(() => { foreach (var p in paths) _db.Run("UPDATE files SET missing=$2 WHERE path=$1", p, missing ? 1 : 0); });
+
+    public void Remove(IEnumerable<string> paths) => _db.Transaction(() =>
+    {
+        foreach (var p in paths) _db.Run("DELETE FROM files WHERE path=$1", p);
+    });
+
+    /// <summary>Drops face data that no file and no saved reference needs any more.</summary>
+    public void Prune(IReadOnlySet<string> keep) => _db.Transaction(() =>
+    {
+        foreach (var h in _db.Query("SELECT DISTINCT hash FROM faces WHERE hash NOT IN (SELECT hash FROM files)", r => r.GetString(0)))
+            if (!keep.Contains(h)) _db.Run("DELETE FROM faces WHERE hash=$1", h);
+    });
+
+    /// <summary>Faces whose character map holds everything in <paramref name="need"/>.</summary>
+    public HashSet<(string, int)> Covering(Coverage.Need need) => _db.Query("SELECT hash,idx,ranges FROM faces",
+        r => (Key: (string.Intern(r.GetString(0)), r.GetInt32(1)), Ok: need.Passes(Coverage.Unpack((byte[])r[2])))).Where(x => x.Ok).Select(x => x.Key).ToHashSet();
+
+    public void Dispose() => _db.Dispose();
+}

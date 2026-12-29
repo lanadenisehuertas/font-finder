@@ -30,6 +30,7 @@ public sealed record TypeSpec
     public bool AllowFallback { get; init; }
     public uint Foreground { get; init; } = 0xFF1A1A1A;
     public uint Background { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public string ShapedText => Case switch
     {
         TextCase.Upper => Text.ToUpper(System.Globalization.CultureInfo.CurrentCulture),
