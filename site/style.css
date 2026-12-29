@@ -1,0 +1,89 @@
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
+@font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap }
+@font-face { font-family: Unbounded; src: url(fonts/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap }
+:root {
+  --ink: #211f1c; --pale: #f6f1e7; --board: #4d4d31; --chalk: #ece9de; --blush: #d8b29c; --manila: #e0c182; --sage: #b2bda8; --putty: #cbbdb4;
+  --gutter: clamp(16px, 4vw, 64px); --u: clamp(.9px, (100vw - var(--gutter)) * .62 / 320, 5px); --at: calc(var(--gutter) + var(--u) * 320); --top: 58px;
+  --lift: 0 1px 1px rgb(20 18 15 / .35), 0 10px 22px -8px rgb(20 18 15 / .5);
+  font: 400 clamp(17px, 1.15vw, 20px)/1.55 Archivo, "Segoe UI", sans-serif; color: var(--ink); background: var(--board) url(img/board.webp); accent-color: var(--ink); scroll-padding-top: 80px
+}
+* { box-sizing: border-box; margin: 0 }
+body { overflow-x: clip } main { overflow-x: clip } h1, .rows li, .strip { contain: layout }
+::selection { background: var(--ink); color: var(--pale) }
+h1, h2 { font-weight: 700; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance }
+h2 { font-size: clamp(30px, 3.2vw, 54px); margin-bottom: 20px }
+p { max-width: 62ch; text-wrap: pretty } p + p { margin-top: 1em }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px } a:hover { text-decoration-thickness: 3px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+.skip { position: fixed; left: 8px; top: -80px; z-index: 9; background: var(--ink); color: var(--pale); padding: 12px 18px } .skip:focus { top: 8px }
+.chalk { background: var(--chalk) url(img/chalk.webp) } .blush { background: var(--blush) url(img/blush.webp) } .manila { background: var(--manila) url(img/manila.webp) } .sage { background: var(--sage) url(img/sage.webp) } .putty { background: var(--putty) url(img/putty.webp) }
+.button { display: inline-flex; align-items: center; min-height: 50px; padding: 0 22px; border: 0; background: var(--ink); color: var(--pale); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .15s } .button:hover { background: #45403a } .button:active { background: #000 }
+.go { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 24px }
+
+/* The ruler, and the grip on the edge of the paper */
+header { position: sticky; top: 0; z-index: 5; height: var(--top); background: var(--manila) url(img/manila.webp); box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 3px 10px rgb(20 18 15 / .45) }
+header canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.brand { position: absolute; left: var(--gutter); top: 5px; display: flex; gap: 10px; align-items: center; font-weight: 700; text-decoration: none }
+.edge { position: absolute; left: calc(var(--at) - 34px); width: 68px; top: 6px; height: calc(var(--top) + 6px); cursor: ew-resize; touch-action: none; outline: 0 }
+.edge b { position: absolute; inset: 0 0 14px; display: grid; place-items: center; background: var(--ink); color: var(--pale); font-weight: 600; font-variant-numeric: tabular-nums; user-select: none } .edge b::after { content: ""; position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 14px; background: var(--ink) }
+.edge:focus-visible b { outline: 3px solid var(--pale); outline-offset: 2px }
+
+/* Paper cut at the chosen width. Lettering is dark on the paper and pale where it runs onto the board. */
+.sheet { position: absolute; inset: 0 auto 0 0; width: var(--at); box-shadow: var(--lift) }
+.cut { color: transparent; background: linear-gradient(90deg, var(--ink) calc(var(--at) - var(--gutter)), var(--pale) 0); -webkit-background-clip: text; background-clip: text }
+.hero { position: relative; padding: 0 0 clamp(40px, 7vh, 80px) }
+.hero .sheet { bottom: clamp(120px, 20vh, 210px) }
+h1, .rows, .stretch { cursor: ew-resize; user-select: none }
+h1 { position: relative; padding: clamp(14px, 4vh, 44px) 0 0 var(--gutter); white-space: nowrap; font-weight: 800 }
+h1 span { display: block; width: max-content } .l1 { font: 800 calc(var(--u) * 46)/1.25 Unbounded; letter-spacing: -.04em } .l2 { font: 900 calc(var(--u) * 88)/1.12 Anybody; font-stretch: 100%; letter-spacing: -.02em; padding-right: 0  }
+h1 .cut, .word, .stretch { -webkit-mask-image: url(img/wear.webp); mask-image: url(img/wear.webp) } .rows li:nth-child(3n+2) .word { -webkit-mask-position: 210px 90px; mask-position: 210px 90px } .rows li:nth-child(3n) .word { -webkit-mask-position: 430px 330px; mask-position: 430px 330px }
+.slip { position: relative; z-index: 1; width: min(540px, 100% - var(--gutter) * 2); margin: clamp(20px, 5vh, 56px) var(--gutter) 0 auto; padding: 30px 32px 32px; box-shadow: var(--lift) }
+
+section { position: relative } .card { position: relative; box-shadow: var(--lift); padding: clamp(28px, 4vw, 60px) var(--gutter); width: min(860px, 100%) }
+form { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-bottom: 20px } form > label:first-child { font-weight: 600 }
+#words { flex: 1 1 260px; min-width: 0; min-height: 52px; padding: 0 2px; font: inherit; font-size: 1.3em; color: inherit; caret-color: var(--ink); background: none; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0 }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer } input[type=checkbox] { width: 21px; height: 21px } #tally { font-variant-numeric: tabular-nums }
+.rows { list-style: none; padding: 14px 0 0; display: grid; gap: 7px }
+.rows li { position: relative; padding: 12px 0 10px var(--gutter); overflow: hidden } .rows li[hidden] { display: none }
+.word { position: relative; display: block; width: max-content; padding-right: .3em; white-space: pre; font-size: calc(var(--u) * 32); line-height: 1.3 } .word span { display: inline-block }
+.word i { font-style: normal; visibility: hidden; position: relative } .word i::after { content: ""; visibility: visible; position: absolute; inset: 24% 8% 22%; border: max(1.5px, .03em) dashed var(--ink) } .word i.off::after { border-color: var(--pale) }
+.facts { position: relative; display: block; width: max-content; font-size: 16px; padding-right: 1em } .facts b { font-weight: 600 }
+.none { color: var(--pale); padding: 40px var(--gutter); font-size: 1.2em }
+
+.fit { padding-top: clamp(48px, 9vh, 110px) } .strip { position: relative; background: none; overflow: hidden; padding-left: var(--gutter) } .stretch { position: relative; max-width: none; width: max-content; white-space: pre; font-family: Anybody; font-size: calc(var(--u) * 50); line-height: 1.6; padding-right: .3em }
+.fit .card { margin: 7px 0 0 auto } .axes { display: grid; grid-template-columns: 130px minmax(120px, 420px); gap: 4px 24px; align-items: center; margin-top: 20px } .axes label { font-weight: 600; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums }
+input[type=range] { appearance: none; width: 100%; height: 44px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; cursor: pointer }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 16px; height: 32px; background: var(--ink) } input[type=range]::-moz-range-thumb { width: 16px; height: 32px; border: 0; border-radius: 0; background: var(--ink) }
+
+.app { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; padding: clamp(64px, 12vh, 150px) 0 } .app .card { width: auto }
+.shots { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); padding: 0 clamp(24px, 4vw, 64px) 0 var(--gutter) } .shots img { width: 100%; height: auto; display: block; box-shadow: 0 2px 3px rgb(20 18 15 / .4), 0 26px 50px -14px rgb(20 18 15 / .75) }
+.shots img:first-child { grid-area: 1/1/2/8; z-index: 1 } .shots video { grid-area: 1/6/2/13; margin-top: 24% }
+#bars { list-style: none; padding: 7px 0 0; display: grid; gap: 7px } #bars li { display: flex; align-items: center; gap: 16px; color: var(--pale) } #bars i { flex: none; height: 54px; width: calc(var(--gutter) + var(--v) * var(--u)); box-shadow: var(--lift) } #bars b { font-weight: 600 }
+.numbers { padding-bottom: clamp(48px, 8vh, 100px) } .wide { width: 100%; display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px clamp(24px, 5vw, 96px) }
+footer { color: var(--pale); padding: 40px var(--gutter) 56px }
+
+/* A swatch pad that turns its own pages */
+.pad { position: absolute; right: var(--gutter); top: clamp(-90px, -6vw, -20px); width: clamp(200px, 23vw, 340px) } .leaves { position: relative; aspect-ratio: 4 / 5; perspective: 1400px }
+.leaf { position: absolute; inset: 0; overflow: hidden; box-shadow: var(--lift); transform-origin: 50% 0; backface-visibility: hidden; display: grid; grid-template-rows: 1fr auto; padding: 16px 18px }
+.leaf b { font-weight: 400; font-size: clamp(170px, 20vw, 300px); line-height: 1; place-self: center } .leaf small { font-size: 16px; font-weight: 600 } .leaf::before { content: ""; position: absolute; inset: 0 0 auto; height: 16px; background: rgb(33 31 28 / .16) }
+.hold { min-height: 44px; padding: 0; border: 0; background: none; color: var(--pale); font: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: .22em; cursor: pointer }
+.shots .hold { position: absolute; right: clamp(24px, 4vw, 64px); top: 100% } .shots video { width: 100%; height: auto; display: block; background: #1f1f1f; box-shadow: 0 2px 3px rgb(20 18 15 / .4), 0 26px 50px -14px rgb(20 18 15 / .75) }
+
+/* Paper arriving. Everything is in place without the script; the script only decides when a piece is dealt. */
+@media (prefers-reduced-motion: no-preference) {
+  .deal { transition: transform .75s cubic-bezier(.23, 1, .32, 1), opacity .2s linear; transition-delay: calc(var(--i, 0) * 45ms) }
+  .deal.wait { transition: none; opacity: 0; transform: var(--from) }
+  .rows li.deal { --from: translateX(-100%) } .slip.deal { --from: translate(30%, 60%) rotate(9deg) } .card.deal { --from: translateX(-60px) rotate(-1.2deg) } .fit .card.deal, .app .card.deal { --from: translateX(90px) rotate(1.4deg) }
+  .shots img.deal { --from: translate(-24%, 40%) rotate(-10deg) } .shots video.deal { --from: translate(20%, 55%) rotate(9deg) } #bars i.deal { --from: scaleX(.02); transform-origin: 0 50% } .pad.deal { --from: translate(20%, -60%) rotate(10deg) }
+  .button:active { transform: scale(.98) }
+  ::view-transition-group(*) { animation-duration: .28s; animation-timing-function: cubic-bezier(.77, 0, .175, 1) } ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s }
+}
+@media (prefers-reduced-motion: reduce) { .hold { display: none } }
+
+@media (max-width: 860px) {
+  .pad { position: relative; right: auto; top: auto; margin: 36px var(--gutter) 0; width: 220px } .leaf b { font-size: 190px }
+  .app, .wide { grid-template-columns: minmax(0, 1fr) } .app { gap: 44px } .brand span { display: none } .edge { width: 60px; left: calc(var(--at) - 30px) }
+  .hero .sheet { bottom: 90px } .slip { margin-right: 0; width: calc(100% - var(--gutter)); padding: 24px } .axes { grid-template-columns: 1fr } .axes label { justify-content: flex-start; gap: 12px } #bars i { max-width: 60vw }
+}
+@media (forced-colors: active) { .cut { color: CanvasText; background: none } .edge b { border: 2px solid ButtonText } }
+@media (max-width: 599px) { :root { --u: calc((100vw - var(--gutter) * 2) * .8 / 320) } }

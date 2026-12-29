@@ -1,0 +1,64 @@
+<img src="site/icon.svg" width="72" alt="">
+
+# Font Finder
+
+A small window for Windows that sits over your design app. Type the line you are setting, choose the width you have, and see that line in every font on your PC. Fonts that are too wide or missing a character are marked.
+
+<p>
+<img src="site/img/list.png" width="300" alt="A list of font families, each showing the line Café Luna, from ₱250. One is marked as 73 pixels too wide and missing the ₱ sign.">
+<img src="site/img/inspector.png" width="300" alt="A variable font opened, with width and weight sliders and nine named styles.">
+</p>
+
+[See the landing page](https://lanadenisehuertas.github.io/font-finder/)
+
+## Download
+
+Get `FontFinder-win-x64.zip` from the [releases page](https://github.com/lanadenisehuertas/font-finder/releases), unzip it and open `FontFinder.exe`. There is nothing to install.
+
+It has been tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. The app is not code-signed, so Windows asks you to confirm the first time.
+
+## What it does
+
+- Shows your text in each font at its real size, and says how many pixels too wide it is.
+- Names any character a font does not have. It does not swap in another font without telling you.
+- Filters by form, weight, width, mood, script, OpenType feature, and whether the font supports your text.
+- Opens variable fonts with their real sliders, and saves the exact values to a project.
+- Compares shortlisted fonts side by side, including two settings of the same family.
+- Lists new fonts by itself when you install them or drop them into a folder it watches.
+- Deletes fonts to the Recycle Bin after showing you each file.
+- Comes up with Ctrl Alt Shift F and leaves the cursor where you were typing.
+
+Fonts are read where they are. The app has no account and makes no network connections.
+
+The [user guide](docs/USER-GUIDE.md) covers everyday use and the known limitations. The [test report](docs/TEST-REPORT.md) lists what was tested, what missed its target and what has not been tested.
+
+## Build it
+
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+git clone https://github.com/lanadenisehuertas/font-finder
+cd font-finder
+dotnet test tests\FontFinder.Tests     # unit tests
+tools\package.ps1                      # makes dist\Font Finder\FontFinder.exe
+tools\package.ps1 -Zip                 # also makes the zip
+```
+
+If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File tools\package.ps1`.
+
+| Folder | Contents |
+| --- | --- |
+| `src/FontFinder.Core` | Reading fonts, drawing, search, the index and your library |
+| `src/FontFinder.App` | The window |
+| `src/FontFinder.Worker` | A separate process that reads each font file, with a time and memory limit, so a damaged font cannot take the app down |
+| `tests` | Unit tests, with fonts generated for this project |
+| `tools` | Packaging, benchmark and scripts that test the running app |
+| `site` | The landing page |
+
+The landing page is plain HTML, CSS and JavaScript with no build step. Its paper textures come from `tools/make_paper.py`, its cut-down fonts from `tools/make_web_fonts.py`, and its pictures of the app from `tools/web-shots.ps1` and `tools/web-film.ps1`. To publish it, run `git subtree push --prefix site origin gh-pages`.
+
+Set `FONTFINDER_DATA` to a folder to run the app without touching your own library.
+
+## Licence
+
+[MIT](LICENSE). Other people's work is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
