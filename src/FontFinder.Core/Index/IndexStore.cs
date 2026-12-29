@@ -40,7 +40,23 @@ public sealed class IndexStore : IDisposable
     public List<IndexedFile> Files() => _db.Query("SELECT path,size,stamp,hash,error,missing,added FROM files",
         r => new IndexedFile(r.GetString(0), r.GetInt64(1), r.GetInt64(2), string.Intern(r.GetString(3)), r.IsDBNull(4) ? null : r.GetString(4), r.GetInt64(5) != 0, r.GetInt64(6)));
 
+    private volatile List<IndexedFace>? _faces;
+    private int _edits;
+
+    /// <summary>Every face. Kept in memory until the index changes, because marking a favorite should not re-read the library.</summary>
     public List<IndexedFace> Faces()
+    {
+        if (_faces is { } known) return known;
+        var before = Volatile.Read(ref _edits);
+        var read = ReadFaces();
+        // A list read while a scan was writing is still a fair answer now, but not one to keep.
+        if (before == Volatile.Read(ref _edits)) _faces = read;
+        return read;
+    }
+
+    private void Forget() { Interlocked.Increment(ref _edits); _faces = null; }
+
+    private List<IndexedFace> ReadFaces()
     {
         var pool = new Dictionary<string, string>();
         string S(string s) => pool.TryGetValue(s, out var p) ? p : pool[s] = s;
@@ -69,6 +85,7 @@ public sealed class IndexStore : IDisposable
             for (var i = 0; i < r.Faces.Length; i++)
                 _db.Run("INSERT OR REPLACE INTO faces VALUES($1,$2,$3,$4)", r.Hash, r.Faces[i].Index, JsonSerializer.Serialize(r.Faces[i], FontJson.Default.FaceInfo), Coverage.Pack(r.Ranges[i]));
         }
+        Forget();
     });
 
     public void SetMissing(IEnumerable<string> paths, bool missing) => _db.Transaction(() => { foreach (var p in paths) _db.Run("UPDATE files SET missing=$2 WHERE path=$1", p, missing ? 1 : 0); });
@@ -82,7 +99,7 @@ public sealed class IndexStore : IDisposable
     public void Prune(IReadOnlySet<string> keep) => _db.Transaction(() =>
     {
         foreach (var h in _db.Query("SELECT DISTINCT hash FROM faces WHERE hash NOT IN (SELECT hash FROM files)", r => r.GetString(0)))
-            if (!keep.Contains(h)) _db.Run("DELETE FROM faces WHERE hash=$1", h);
+            if (!keep.Contains(h)) { _db.Run("DELETE FROM faces WHERE hash=$1", h); Forget(); }
     });
 
     /// <summary>Faces whose character map holds everything in <paramref name="need"/>.</summary>

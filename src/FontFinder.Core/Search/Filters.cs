@@ -24,7 +24,11 @@ public sealed class FilterContext
 }
 
 /// <summary>A family that passed, with the one real style that satisfied every style-level filter.</summary>
-public sealed record Match(CatalogFamily Family, CatalogFace Face, IReadOnlyDictionary<string, double>? Axes, string Label, bool Custom);
+public sealed record Match(CatalogFamily Family, CatalogFace Face, IReadOnlyDictionary<string, double>? Axes, string Label, bool Custom)
+{
+    /// <summary>The style is the closest this family has, not the weight that was asked for.</summary>
+    public bool Nearest { get; init; }
+}
 
 public static class FilterEngine
 {
@@ -50,6 +54,30 @@ public static class FilterEngine
         var result = new List<Match>();
         foreach (var family in catalog.Families)
             if (MatchesWords(family, words) && Try(family, groups, context) is { } m) result.Add(m);
+        return result;
+    }
+
+    /// <summary>Families with no exact weight, shown in the closest weight they really have. Every other filter still holds.</summary>
+    public static List<Match> RunNearest(Catalog catalog, string search, IReadOnlyCollection<Filter> filters, FilterContext context, IReadOnlyCollection<Match> exact)
+    {
+        var words = Catalog.Fold(search).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var groups = filters.GroupBy(f => f.Group).ToDictionary(g => g.Key, g => g.Select(f => f.Value).ToArray());
+        if (!groups.TryGetValue(Group.Weight, out var asked)) return [];
+        var places = asked.Select(a => Array.FindIndex(Weights, w => w.Name == a)).ToArray();
+        var others = Enumerable.Range(0, Weights.Length).Except(places).OrderBy(i => places.Min(p => Math.Abs(p - i))).Select(i => Weights[i].Name).ToArray();
+        var done = exact.Select(m => m.Family).ToHashSet();
+        var result = new List<Match>();
+        foreach (var family in catalog.Families)
+        {
+            if (done.Contains(family) || !MatchesWords(family, words)) continue;
+            foreach (var weight in others)
+            {
+                groups[Group.Weight] = [weight];
+                if (Try(family, groups, context) is not { } m) continue;
+                result.Add(m with { Nearest = true });
+                break;
+            }
+        }
         return result;
     }
 

@@ -117,7 +117,7 @@ public sealed class Indexer : IDisposable
                     done++;
                     var now = Environment.TickCount64;
                     if (batch.Count >= 64) Flush();
-                    if (now - announced > (done < 200 ? 400 : 2500)) { announced = now; Flush(); Changed?.Invoke(); }
+                    if (now - announced > (done < 200 ? 400 : 4000)) { announced = now; Flush(); Changed?.Invoke(); }
                     if (done % 8 == 0 || done == todo.Count) Progress?.Invoke(new IndexProgress("Reading fonts", done, todo.Count, true, Paused));
                 }
             }

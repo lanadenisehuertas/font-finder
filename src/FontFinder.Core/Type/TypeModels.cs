@@ -26,6 +26,8 @@ public sealed record TypeSpec
     public TextCase Case { get; init; }
     /// <summary>Target width in logical pixels; 0 means no wrapping.</summary>
     public double Width { get; init; }
+    /// <summary>The width a single line is judged against. Kept with saved choices; it never changes shaping.</summary>
+    public double Target { get; init; }
     public IReadOnlyDictionary<string, int> Features { get; init; } = new Dictionary<string, int>();
     public bool AllowFallback { get; init; }
     public uint Foreground { get; init; } = 0xFF1A1A1A;
