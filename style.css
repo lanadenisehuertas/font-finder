@@ -1,0 +1,89 @@
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
+:root {
+  --paper: #FFF6E6; --ink: #17120F; --quiet: #6A5C50; --rule: #E4D6BE;
+  --pink: #FF5C93; --yellow: #FFD21F; --blue: #22B8F0; --over: #FF4A1C; --over-text: #B92A05;
+  --gutter: clamp(16px, 4vw, 64px); --at: 60vw; --gauge: 64px;
+  font: 400 clamp(17px, 1.15vw, 20px)/1.5 Archivo, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); scroll-padding-top: 90px
+}
+* { box-sizing: border-box; margin: 0 }
+body { overflow-x: clip }
+h1, h2 { font-weight: 800; font-stretch: 84%; line-height: 1.02; letter-spacing: -.02em; text-wrap: balance }
+h1 { font-size: clamp(34px, 4.3vw, 76px) }
+h2 { font-size: clamp(32px, 4vw, 68px) }
+p, dd { max-width: 58ch; text-wrap: pretty }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px }
+a:hover { text-decoration-color: var(--over) }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px }
+.skip { position: fixed; left: 8px; top: -80px; z-index: 9; background: var(--ink); color: var(--paper); padding: 12px 18px }
+.skip:focus { top: 8px }
+.above { position: relative; z-index: 3 }
+.button { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border: 0; border-radius: 4px; background: var(--ink); color: var(--paper); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .16s ease-out, box-shadow .16s ease-out; box-shadow: 0 0 0 var(--pink), 0 0 0 var(--yellow) }
+.button:hover { transform: translate(-3px, -3px); box-shadow: 4px 4px 0 var(--pink), 8px 8px 0 var(--yellow) }
+.button:active { transform: none; box-shadow: 0 0 0 var(--pink), 0 0 0 var(--yellow) }
+
+/* The gauge: a strip of coloured acrylic, the sort printers measure type with */
+.gauge { position: sticky; top: 0; z-index: 5; height: var(--gauge); background: color-mix(in srgb, var(--yellow) 88%, transparent); border-bottom: 2px solid var(--ink) }
+.gauge canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.brand { position: absolute; z-index: 1; left: var(--gutter); top: 7px; display: flex; gap: 10px; align-items: center; font-weight: 800; font-stretch: 84%; text-decoration: none; font-size: 19px }
+.line { position: fixed; z-index: 6; top: 0; bottom: 0; left: calc(var(--at) - 22px); width: 44px; cursor: ew-resize; touch-action: none; outline: 0 }
+.line::before { content: ""; position: absolute; left: 21px; top: var(--gauge); bottom: 0; width: 2px; background: var(--over) }
+.line b { position: absolute; left: 50%; top: 10px; translate: -50%; min-width: 72px; height: 44px; display: grid; place-items: center; background: var(--over); color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; user-select: none }
+.line b::after { content: ""; position: absolute; top: 100%; border: 10px solid transparent; border-top-color: var(--over); border-bottom: 0 }
+.line:focus-visible b { outline: 3px solid var(--ink); outline-offset: 2px }
+/* A sheet of red ink from the line to the edge. Screen blending leaves the paper alone and turns dark ink red. */
+.ink { position: fixed; z-index: 2; inset: 0 0 0 var(--at); background: var(--over); mix-blend-mode: screen; pointer-events: none }
+
+.hero { padding: clamp(12px, 3vh, 40px) var(--gutter) clamp(48px, 8vh, 96px); min-height: calc(100svh - var(--gauge)); display: flex; flex-direction: column; justify-content: space-between; gap: 32px }
+.press { position: relative; display: grid; isolation: isolate; line-height: 1.08; white-space: nowrap; height: 1.36em; font-size: calc(var(--k) * 78px); align-items: baseline }
+.press span { grid-area: 1/1; mix-blend-mode: multiply; transform-origin: 0 70% }
+.press .a { color: var(--pink) } .press .b { color: var(--yellow) } .press .c { color: var(--blue) }
+.pitch { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 5vw, 96px); align-items: end }
+.go { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; margin-top: 24px }
+
+.head { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px clamp(24px, 5vw, 96px); align-items: end; padding: 0 var(--gutter) }
+.try { padding-top: clamp(56px, 9vh, 120px); border-top: 2px solid var(--ink) }
+.type { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 32px var(--gutter) 0; padding: 0 0 16px }
+.type > label:first-child { font-weight: 700 }
+#words { flex: 0 1 420px; min-width: 0; min-height: 52px; padding: 0 16px; font: inherit; font-size: 1.15em; color: inherit; background: #fff; border: 2px solid var(--ink); border-radius: 4px }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer }
+input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--ink) }
+#tally { color: var(--quiet) }
+.rows { list-style: none; padding: 0 }
+.rows li { position: relative; border-top: 1px solid var(--rule); padding: 14px var(--gutter) 12px; overflow: hidden }
+.rows li[hidden] { display: none }
+.word { display: block; white-space: pre; font-size: calc(var(--k) * 32px); line-height: 1.3; width: max-content }
+.word i { font-style: normal; color: transparent; position: relative }
+.word i::after { content: ""; position: absolute; inset: 20% 8% 22%; border: max(2px, .04em) dashed var(--ink) }
+.facts { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 16px }
+.facts b { font-weight: 700 } .facts em { font-style: normal; font-weight: 600; color: var(--over-text) }
+.facts, .word { position: relative } .facts { z-index: 3 }
+.none { padding: 48px var(--gutter); font-weight: 600 }
+
+.fit { background: var(--blue); padding: clamp(56px, 9vh, 120px) 0; margin-top: 0; border-block: 2px solid var(--ink); isolation: auto }
+.stretch { max-width: none; font-family: Anybody; white-space: pre; font-size: calc(var(--k) * 44px); line-height: 1.15; padding-left: var(--gutter); margin: 24px 0; width: max-content }
+.stretch .past { color: var(--paper); }
+.axes { display: grid; grid-template-columns: max-content minmax(120px, 420px); gap: 8px 24px; align-items: center; padding: 0 var(--gutter) }
+.axes label { font-weight: 700; display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums } .axes .button { margin-top: 12px }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--ink); cursor: pointer }
+.fit .button:hover { box-shadow: 4px 4px 0 var(--yellow), 8px 8px 0 var(--pink) }
+
+.app { background: var(--paper); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 110px); align-items: center; padding: clamp(64px, 11vh, 150px) var(--gutter) }
+.shots { display: grid; grid-template-columns: repeat(12, 1fr); align-items: start }
+.shots img { width: 100%; height: auto; display: block }
+.shots img:first-child { grid-area: 1/1/2/8; box-shadow: 14px 14px 0 var(--pink); z-index: 1 } .shots img:last-child { grid-area: 1/6/2/13; margin-top: 22%; box-shadow: 14px 14px 0 var(--yellow) }
+.say p { margin: 18px 0 28px } dl { display: grid; gap: 18px } dt { font-weight: 800; font-size: 1.15em; font-stretch: 90% }
+
+.numbers { position: relative; z-index: 3; background: var(--yellow); border-block: 2px solid var(--ink); padding: clamp(56px, 9vh, 120px) 0 }
+#bars { list-style: none; padding: 40px 0 0; display: grid; gap: 22px }
+#bars li { display: grid; gap: 4px } #bars span { padding-left: var(--gutter) } #bars b { font-variant-numeric: tabular-nums }
+#bars i { display: block; height: 34px; background: var(--ink); width: calc(var(--gutter) + var(--v) * var(--unit)); max-width: 100% }
+.plain { background: var(--paper); display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px clamp(24px, 5vw, 96px); padding: clamp(64px, 11vh, 150px) var(--gutter) } .plain p + p { margin-top: 18px }
+footer { border-top: 2px solid var(--ink); padding: 24px var(--gutter) 48px; overflow: hidden } footer .press { font-size: calc(var(--k) * 62px) } .foot { display: grid; gap: 20px }
+
+@media (max-width: 860px) {
+  .pitch, .head, .app, .plain { grid-template-columns: minmax(0, 1fr); align-items: start } .hero { justify-content: flex-start }
+  .brand span { display: none } .shots { margin-right: 14px } .axes { grid-template-columns: 1fr } .axes input { margin-top: -8px } #words { flex-basis: 100% }
+  .line b { min-width: 60px }
+}
+@media (prefers-reduced-motion: reduce) { .button { transition: none } .button:hover { transform: none } }
+@media (forced-colors: active) { .ink { display: none } .line::before { background: Highlight } }
