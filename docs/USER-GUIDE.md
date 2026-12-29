@@ -1,5 +1,7 @@
 # Font Finder user guide
 
+Font Finder shows the fonts that are on your PC: the ones installed in Windows and any in folders you add. It comes with no fonts of its own and does not download any.
+
 ## Start
 
 Unzip the download anywhere and open `FontFinder.exe`. Nothing is installed. The app is not code-signed, so Windows may say it protected your PC. Choose **More info**, then **Run anyway**, only if you got the file from this project's releases page.
@@ -17,8 +19,8 @@ A character that a font does not have is left as a gap and named. Font Finder ne
 
 | Key | What it does |
 | --- | --- |
-| Ctrl Alt Shift F | Show or hide the palette from any app |
-| Esc | Go back, or hide the palette |
+| Ctrl Alt Shift F | Show or hide the window from any app |
+| Esc | Go back, or hide the window |
 | Up and Down | Move through the list |
 | Enter | Open the font |
 | Delete | Delete the font, after you confirm |
@@ -58,7 +60,7 @@ To remove the app, delete its folder and that data folder.
 
 ## Known limitations
 
-- The palette cannot float over a game or video in exclusive full screen, or over the Windows sign-in and permission screens.
+- The window cannot float over a game or video in exclusive full screen, or over the Windows sign-in and permission screens.
 - Another always-on-top window can cover it.
 - "Installed" means Windows lists the font. A design app may still need a restart before it shows it.
 - Shape, mood and use are partly guesses. Open the font to see the reason, and correct it there.

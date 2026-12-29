@@ -13,7 +13,7 @@ function Hashes { (Get-ChildItem $Fonts -File | Sort-Object Name | ForEach-Objec
 $before = Hashes; $note = $null
 try {
   $held = [HK]::RegisterHotKey(0, 77, 7, 0x46); Start-App $Exe $Data; Ready
-  $said = @($App.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like '*already used*' })
+  $said = @(); [void](Wait-Until { try { $script:found = @($App.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like '*already used*' }) } catch { $script:found = @() }; $script:found.Count -gt 0 } 8); $said = $script:found
   Check 'A shortcut another program owns is reported' ($held -and $said.Count -gt 0) $(if ($said) { $said[0].Current.Name }); Snap 'conflict'; [void][HK]::UnregisterHotKey(0, 77); Quit-App
 
   Start-App $Exe $Data; Ready
