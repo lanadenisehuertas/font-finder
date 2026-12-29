@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Font Finder: see your own words in every font on your PC</title>
-<meta name="description" content="A free, open source window for Windows that shows your line of text in every font you have and marks the ones that are too wide or missing a character.">
+<meta name="description" content="A free Windows app that uses the fonts already on your PC. Type a line and see it in each one, with the fonts that are too wide or missing a character marked.">
 <meta name="theme-color" content="#4d4d31">
 <meta property="og:title" content="Font Finder">
-<meta property="og:description" content="See your own words in every font on your PC. Free and open source, for Windows.">
-<meta property="og:image" content="https://lanadenisehuertas.github.io/font-finder/img/card.jpg">
+<meta property="og:description" content="See your own words in the fonts already on your PC. Free and open source, for Windows.">
+<link rel="canonical" href="https://font-finder-tan.vercel.app/">
+<meta property="og:image" content="https://font-finder-tan.vercel.app/img/card.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,8 +29,9 @@
     <div class="sheet chalk" aria-hidden="true"></div>
     <h1><span class="l1 cut">Find the font</span> <span class="l2 cut" id="l2">that fits.</span></h1>
     <div class="slip blush">
-      <p>Font Finder is a small window that sits over your design app on Windows. Type a line and set the width you have. You see that line in every font on your PC, with the ones that are too wide or missing a character marked.</p>
-      <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.0/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
+      <p>Font Finder is a free Windows app for the fonts already on your PC. Type a line, set the width you have, and see the line in each of your fonts. It marks the ones that are too wide or missing a character.</p>
+      <p>Your fonts and your text stay on your PC.</p>
+      <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
     </div>
   </section>
 
@@ -42,7 +44,7 @@
         <label class="tick"><input type="checkbox" id="fits"> <span>Hide what doesn’t fit</span></label>
         <output id="tally" for="words fits"></output>
       </form>
-      <p>Drag the edge of the paper to change the width. The 12 fonts below are open source and stand in for yours. Some of them have no ₱, so the page leaves a hole there, as the app does.</p>
+      <p>Drag the edge of the paper to change the width. A web page can’t see the fonts on your PC, so this one brings 12 open source fonts. The app shows you your own. Where a font has no ₱, you see a gap.</p>
     </div>
     <ol class="rows" id="rows"></ol>
     <p class="none" id="none" hidden>None of these are that narrow. Widen the paper or shorten the line.</p>
@@ -52,7 +54,7 @@
     <div class="strip"><div class="sheet sage" aria-hidden="true"></div><p class="stretch cut" id="stretch"></p></div>
     <div class="card manila">
       <h2 id="fit-h">Narrow a variable font</h2>
-      <p>This is Anybody, a font with an adjustable width. Move the sliders, or let the page look for the widest setting that still fits on the paper. The app has the same sliders and saves the exact numbers with your project.</p>
+      <p>This is Anybody, a font with an adjustable width. Move the sliders, or press the button to get the widest setting that fits the paper. The app has the same sliders for the variable fonts on your PC, and saves their settings in your project.</p>
       <div class="axes">
         <label for="wdth">Width <output id="wdth-n">150</output></label><input type="range" id="wdth" min="50" max="150" value="150">
         <label for="wght">Weight <output id="wght-n">800</output></label><input type="range" id="wght" min="100" max="900" value="800">
@@ -69,17 +71,18 @@
     </div>
     <div class="card putty">
       <h2 id="app-h">In the app</h2>
-      <p>Ctrl Alt Shift F shows and hides it from any program. Your cursor stays in the document you were typing in.</p>
-      <p>Fonts you install, or drop into a folder it watches, turn up in the list by themselves, usually within a few seconds. If you download a ZIP of fonts, it offers to unpack it.</p>
-      <p>You can delete fonts from the list too. It names the files first, then moves them to the Recycle Bin.</p>
-      <p>Once you have picked something, save it to a project as “Headline” or “Price”. The size, spacing and slider values are saved with it.</p>
+      <p>Font Finder lists the fonts installed in Windows and any font folders you add. The files stay where they are.</p>
+      <p>Press Ctrl Alt Shift F to show or hide it over your design app. Your cursor stays where you were typing.</p>
+      <p>Install a font and it turns up in the list by itself. If you download a ZIP of fonts, the app offers to unpack it.</p>
+      <p>You can delete fonts here too. You see which files will go, and they end up in the Recycle Bin.</p>
+      <p>Save a font to a project as “Headline” or “Price”, along with its size, spacing and slider values.</p>
     </div>
   </section>
 
   <section class="numbers" aria-labelledby="num-h">
     <div class="card sage">
       <h2 id="num-h">Speed with 3,361 font families</h2>
-      <p>Timed on a 2020 laptop with a Ryzen 7 4800H. The strips show typical times, one pixel per millisecond on the ruler. Starting the app takes about 4 seconds, twice the goal, and a busy PC is slower at all of this. The <a href="https://github.com/lanadenisehuertas/font-finder/blob/v0.1.0/docs/TEST-REPORT.md">test report</a> has the rest.</p>
+      <p>Measured on a 2020 laptop with a Ryzen 7 4800H. One pixel on the ruler is one millisecond. Opening the app takes about 4 seconds, twice the goal, and everything is slower on a busy PC. The <a href="https://github.com/lanadenisehuertas/font-finder/blob/v0.1.1/docs/TEST-REPORT.md">test report</a> has all the numbers.</p>
     </div>
     <ul id="bars"></ul>
     <div class="pad"><div class="leaves" id="pad" aria-hidden="true"></div><button class="hold" type="button" data-hold="pad">Pause</button></div>
@@ -89,10 +92,10 @@
     <div class="card chalk wide">
       <h2 id="know-h">Before you download</h2>
       <div>
-        <p>The app has no account and makes no network connections. It reads your fonts where they are and keeps your sample text in memory unless you tick the box to save it.</p>
-        <p>It has been tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. It isn’t code-signed, so Windows will ask you to confirm the first time you open it.</p>
+        <p>Everything happens on your PC. The app comes with no fonts of its own and only shows the ones you have. It has no account and makes no network connections. Your text is saved only if you tick the box for it.</p>
+        <p>It has been tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. The app isn’t code-signed, so Windows asks you to confirm the first time.</p>
         <p>It can’t sit on top of a game or video in exclusive full screen. Labels like “elegant” are guesses based on the font’s name and shape, and you can correct them.</p>
-        <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.0/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
+        <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
       </div>
     </div>
   </section>
