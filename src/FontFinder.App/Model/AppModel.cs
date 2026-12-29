@@ -59,10 +59,29 @@ public sealed class AppModel : IDisposable
         Indexer.Progress += p => ui.BeginInvoke(DispatcherPriority.Background, () => { Progress = p; ProgressChanged?.Invoke(); });
         Indexer.Changed += () => ui.BeginInvoke(DispatcherPriority.Background, Reload);
         Library.Changed += () => ui.BeginInvoke(Reload);
+        Indexer.Arrived += names => ui.BeginInvoke(DispatcherPriority.Background, () => Say(names.Count == 1 ? $"New font: {names[0]}" : $"{names.Count:N0} new families: {string.Join(", ", names.Take(3))}{(names.Count > 3 ? " and more" : "")}", "Show", () => { Search = ""; SetFilters([new Filter(Group.Collection, "Recently added")]); }));
+        Indexer.ArchiveArrived += zip => ui.BeginInvoke(DispatcherPriority.Background, () => Archive(zip));
+        // Downloads is where new fonts turn up. It is added once, listed under Fonts and folders, and stays away if removed there.
+        if (Library.Get("downloads") is null) { Library.Set("downloads", "added"); if (Shell.Native.Downloads() is { } d && Directory.Exists(d)) Library.AddSource(d, true); }
     }
 
     public T? Read<T>(string key) where T : class { try { return Library.Get(key) is { } s ? JsonSerializer.Deserialize<T>(s) : null; } catch (JsonException) { return null; } }
-    public void Say(string text, string? action = null, Action? run = null) => Noticed?.Invoke(new Notice(text, action, run));
+    /// <summary>A message that arrives while the palette is hidden waits until it is seen.</summary>
+    public void Say(string text, string? action = null, Action? run = null) { var n = new Notice(text, action, run); if (_visible) Noticed?.Invoke(n); else _held = n; }
+    private Notice? _held; private readonly HashSet<string> _offered = new(StringComparer.OrdinalIgnoreCase);
+
+    private async void Archive(string zip)
+    {
+        if (!_offered.Add(zip)) return;
+        // A download may still be arriving, so give it a little time before deciding it holds no fonts.
+        var count = 0; for (var i = 0; i < 5 && count == 0; i++) { await Task.Delay(1000 * (i + 1)); count = await Task.Run(() => FontArchive.Count(zip)); }
+        if (count == 0) { _offered.Remove(zip); return; }
+        Say($"{Path.GetFileName(zip)} holds {(count == 1 ? "1 font" : $"{count} fonts")}", "Extract", async () =>
+        {
+            try { var folder = await Task.Run(() => FontArchive.Extract(zip)); Say($"Extracted to {Path.GetFileName(folder)}. The archive is still there.", "Show folder", () => Shell.Native.Reveal(folder)); Indexer.Nudge(200); }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { Say($"Could not extract it: {e.Message}"); _offered.Remove(zip); }
+        });
+    }
     public void SayUndo() { if (Library.UndoLabel is { } l) Say(l, "Undo", Library.Undo); }
 
     // Sample
@@ -138,6 +157,7 @@ public sealed class AppModel : IDisposable
     public void SetVisible(bool visible)
     {
         _visible = visible;
+        if (visible && _held is { } n) { _held = null; Noticed?.Invoke(n); }
         if (visible && _stale) { _stale = false; Reload(); }
     }
 
@@ -153,7 +173,7 @@ public sealed class AppModel : IDisposable
                 _loadAgain = false;
                 var installed = Indexer.Installed ?? (IReadOnlySet<string>?)_guess;
                 Catalog = await Task.Run(() => Catalog.Build(Index, Library, installed));
-                Loaded = true;
+                Bench.Reached("Catalog"); Loaded = true;
                 CatalogChanged?.Invoke();
                 Refresh();
             } while (_loadAgain);
@@ -202,7 +222,7 @@ public sealed class AppModel : IDisposable
             }, token);
             if (token.IsCancellationRequested) return;
             (Context, Matches, SupportCount, CheckingSupport) = (context, matches, support, candidates.Count > 0);
-            ResultsChanged?.Invoke();
+            Bench.Reached("Results"); ResultsChanged?.Invoke();
             if (candidates.Count > 0) await Shape(candidates, text, token);
         }
         catch (OperationCanceledException) { }

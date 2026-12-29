@@ -54,7 +54,7 @@ public sealed class IndexStore : IDisposable
         return read;
     }
 
-    private void Forget() { Interlocked.Increment(ref _edits); _faces = null; }
+    private void Forget() { Interlocked.Increment(ref _edits); _faces = null; _drawable = null; }
 
     private List<IndexedFace> ReadFaces()
     {
@@ -62,17 +62,21 @@ public sealed class IndexStore : IDisposable
         string S(string s) => pool.TryGetValue(s, out var p) ? p : pool[s] = s;
         var lists = new Dictionary<string, string[]>();
         string[] L(string[] a) { if (a.Length == 0) return []; var k = string.Join('\n', a); return lists.TryGetValue(k, out var p) ? p : lists[k] = a.Select(S).ToArray(); }
-        return _db.Query("SELECT hash,info FROM faces", r =>
+        // Parsing is most of a cached start, so it is shared between a few threads. Sharing strings afterwards keeps memory low.
+        var rows = _db.Query("SELECT hash,info FROM faces", r => (Hash: r.GetString(0), Info: r.GetString(1)));
+        var parsed = new FaceInfo[rows.Count];
+        Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 6) }, i => parsed[i] = JsonSerializer.Deserialize(rows[i].Info, FontJson.Default.FaceInfo)!);
+        return rows.Select((row, i) =>
         {
-            var f = JsonSerializer.Deserialize(r.GetString(1), FontJson.Default.FaceInfo)!;
-            return new IndexedFace(string.Intern(r.GetString(0)), f with
+            var f = parsed[i];
+            return new IndexedFace(string.Intern(row.Hash), f with
             {
                 Family = S(f.Family ?? ""), Style = S(f.Style ?? "Regular"), LegacyFamily = S(f.LegacyFamily ?? ""), Foundry = S(f.Foundry ?? ""), Version = S(f.Version ?? ""),
                 FullName = S(f.FullName ?? ""), PostScript = f.PostScript ?? "", Form = S(f.Form ?? ""), FormEvidence = S(f.FormEvidence ?? ""), SampleGlyphs = f.SampleGlyphs ?? "",
                 Features = L(f.Features ?? []), Scripts = L(f.Scripts ?? []), FineTags = L(f.FineTags ?? []), Moods = L(f.Moods ?? []), Aliases = L(f.Aliases ?? []), ColorFormats = L(f.ColorFormats ?? []),
                 Axes = f.Axes ?? [], Instances = f.Instances ?? [], Panose = [],
             });
-        });
+        }).ToList();
     }
 
     public bool HasFaces(string hash) => _db.Query("SELECT 1 FROM faces WHERE hash=$1 LIMIT 1", _ => 1, hash).Count > 0;
@@ -103,8 +107,29 @@ public sealed class IndexStore : IDisposable
     });
 
     /// <summary>Faces whose character map holds everything in <paramref name="need"/>.</summary>
-    public HashSet<(string, int)> Covering(Coverage.Need need) => _db.Query("SELECT hash,idx,ranges FROM faces",
-        r => (Key: (string.Intern(r.GetString(0)), r.GetInt32(1)), Ok: need.Passes(Coverage.Unpack((byte[])r[2])))).Where(x => x.Ok).Select(x => x.Key).ToHashSet();
+    private sealed record Drawable(int[] Of, (string, int)[] Faces, byte[][] Ranges);
+    private volatile Drawable? _drawable;
+
+    public HashSet<(string, int)> Covering(Coverage.Need need)
+    {
+        // Styles of one family mostly cover the same characters, so each distinct coverage is kept and tested once.
+        if (_drawable is not { } d)
+        {
+            var before = Volatile.Read(ref _edits); var known = new Dictionary<string, int>(); var ranges = new List<byte[]>(); var of = new List<int>();
+            var faces = _db.Query("SELECT hash,idx,ranges FROM faces", r =>
+            {
+                var bytes = (byte[])r[2]; var key = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(bytes));
+                if (!known.TryGetValue(key, out var n)) { known[key] = n = ranges.Count; ranges.Add(bytes); }
+                of.Add(n); return (string.Intern(r.GetString(0)), r.GetInt32(1));
+            });
+            d = new Drawable([.. of], [.. faces], [.. ranges]);
+            if (before == Volatile.Read(ref _edits)) _drawable = d;
+        }
+        var ok = Array.ConvertAll(d.Ranges, r => need.Passes(Coverage.Unpack(r)));
+        var result = new HashSet<(string, int)>();
+        for (var i = 0; i < d.Faces.Length; i++) if (ok[d.Of[i]]) result.Add(d.Faces[i]);
+        return result;
+    }
 
     public void Dispose() => _db.Dispose();
 }

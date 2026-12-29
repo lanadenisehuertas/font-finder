@@ -20,7 +20,7 @@ public sealed class Lab : IDisposable
         Library.AddSource(Fonts, true);
     }
     public void Add(string fixture, string? name = null) { var to = Path.Combine(Fonts, name ?? fixture); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(Fx.File(fixture), to, true); }
-    public void Open() { Index = new IndexStore(Path.Combine(Root, "index.db")); Library = new LibraryStore(Path.Combine(Root, "library.db")); Indexer = new Indexer(Index, Library, Worker, () => [.. Installed]); }
+    public void Open() { Index = new IndexStore(Path.Combine(Root, "index.db")); Library = new LibraryStore(Path.Combine(Root, "library.db")); Indexer = new Indexer(Index, Library, Worker, () => [.. Installed]) { WatchSystem = false }; }
     public void Close() { Indexer.Dispose(); Index.Dispose(); Library.Dispose(); }
     /// <summary>Only the fixture families, so the machine's own fonts do not affect a test.</summary>
     public async Task<Dictionary<string, CatalogFamily>> Scan() { await Indexer.ReconcileAsync(); return Now(); }

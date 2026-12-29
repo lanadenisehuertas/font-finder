@@ -27,8 +27,9 @@ public sealed class CatalogFace
     /// <summary>Set when another face in the family has the same style name, so the two can be told apart.</summary>
     public string Distinction { get; set; } = "";
     public CatalogFamily Family { get; internal set; } = null!;
+    // Everything outside the Windows folder is drawn from memory, so the app never stands in the way of deleting or replacing a font.
     public string StyleLabel => Distinction.Length > 0 ? $"{Info.Style} · {Distinction}" : Info.Style;
-    public FaceRef Ref(IReadOnlyDictionary<string, double>? axes = null) => new(Paths[0], Id.Index, Stamp, axes, Status != FontStatus.Installed);
+    public FaceRef Ref(IReadOnlyDictionary<string, double>? axes = null) => new(Paths[0], Id.Index, Stamp, axes, Status != FontStatus.Installed || !Index.FontRemover.IsWindows(Paths[0]));
 }
 
 public sealed class CatalogFamily
@@ -73,7 +74,8 @@ public sealed class Catalog
                 Tags = tags.GetValueOrDefault(id) ?? (IReadOnlyCollection<string>)[], Added = all.Count > 0 ? all.Min(x => x.Added) : 0,
             };
         }
-        var families = faces.Values.GroupBy(f => f.Info.Family, StringComparer.OrdinalIgnoreCase).Select(Group).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var families = faces.Values.GroupBy(f => f.Info.Family, StringComparer.OrdinalIgnoreCase).ToArray().AsParallel().WithDegreeOfParallelism(4).Select(Group).ToArray();
+        Array.Sort(families, (a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name));
         return new Catalog { Families = families, Faces = faces, Problems = files.Where(f => f.Error is not null && !f.Missing).Select(f => (f.Path, f.Error!)).ToList() };
     }
 
@@ -114,6 +116,7 @@ public sealed class Catalog
     /// <summary>Lower case without accents, so “cafe” finds “Café”.</summary>
     public static string Fold(string s)
     {
+        if (Ascii.IsValid(s)) return s.ToLowerInvariant();
         var b = new StringBuilder(s.Length);
         foreach (var c in string.Concat(s.EnumerateRunes()).Normalize(NormalizationForm.FormD))
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) b.Append(char.ToLowerInvariant(c));

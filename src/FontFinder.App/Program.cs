@@ -12,8 +12,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        var folder = DataFolder; var id = "FontFinder." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(folder.ToLowerInvariant())))[..16];
+        Bench.Reached("Main"); var folder = DataFolder; var id = "FontFinder." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(folder.ToLowerInvariant())))[..16];
         // One palette per data folder. A second start brings the first one forward.
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, id, out var first);
         if (!first) { signal.Set(); return 0; }
@@ -21,17 +20,17 @@ public static class Program
         // Work started before the message loop must still come back to this thread.
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FontFinder;component/Ui/Theme.xaml") });
-        AppModel model;
+        Bench.Reached("Theme"); AppModel model;
         try { model = new AppModel(folder, Path.Combine(AppContext.BaseDirectory, "FontFinder.Worker.exe"), Dispatcher.CurrentDispatcher); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException) { MessageBox.Show($"Font Finder cannot use its data folder.\n\n{folder}\n\n{e.Message}", "Font Finder"); return 1; }
         app.DispatcherUnhandledException += (_, e) => { Report(folder, e.Exception); model.Say("Something went wrong, but your library is safe. Details are in error.txt in the data folder."); e.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Report(folder, e.ExceptionObject as Exception);
         Theme.Apply(app.Resources, model.Library.Get("theme") ?? "System");
-        var window = new PaletteWindow(model);
-        if (args.Length > 1 && args[0] == "--bench") _ = new Bench(model, window, args[1], started);
+        Bench.Reached("Library open"); var window = new PaletteWindow(model); Bench.Reached("Window built");
+        if (args.Length > 1 && args[0] == "--bench") _ = new Bench(model, window, args[1], args.Contains("cold"));
         if (!args.Contains("--hidden")) window.Show(); else new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
         if (model.Library.RecoveredFrom is { } damaged) model.Say("Your library file was damaged. The last automatic backup is in use.", "Show damaged file", () => Shell.Native.Reveal(damaged));
-        model.Start();
+        Bench.Reached("Window shown"); model.Start();
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(window.Bring), null, -1, false);
         app.Run(); wait.Unregister(null); model.Dispose();
         return 0;

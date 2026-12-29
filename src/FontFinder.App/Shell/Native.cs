@@ -52,6 +52,9 @@ internal static class Native
     public static MonitorInfo Info(IntPtr monitor) { var i = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() }; GetMonitorInfo(monitor, ref i); return i; }
     public static double Scale(IntPtr monitor) => GetDpiForMonitor(monitor, 0, out var x, out _) == 0 ? x / 96.0 : 1;
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHGetKnownFolderPath(in Guid id, uint flags, IntPtr token, out IntPtr path);
+    public static string? Downloads() { try { return SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, 0, out var p) == 0 ? Marshal.PtrToStringUni(p) : null; } catch (EntryPointNotFoundException) { return null; } }
+
     /// <summary>Opens Explorer with the file selected. Goes through the shell so any legal file name works.</summary>
     public static bool Reveal(string path)
     {

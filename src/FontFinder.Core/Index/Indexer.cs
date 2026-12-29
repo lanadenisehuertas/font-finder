@@ -24,6 +24,10 @@ public sealed class Indexer : IDisposable
     public HashSet<string>? Installed { get; private set; }
     public event Action<IndexProgress>? Progress;
     public event Action? Changed;
+    /// <summary>Families that appeared since the last pass. Not raised for the first scan.</summary>
+    public event Action<IReadOnlyList<string>>? Arrived;
+    /// <summary>A ZIP file landed in a watched folder.</summary>
+    public event Action<string>? ArchiveArrived;
 
     public Indexer(IndexStore index, LibraryStore library, string workerExecutable, Func<HashSet<string>>? installed = null)
     {
@@ -60,14 +64,14 @@ public sealed class Indexer : IDisposable
     private async Task PassAsync(bool retryProblems, CancellationToken cancel)
     {
         Progress?.Invoke(new IndexProgress("Looking for changes", 0, 0, true, false));
+        // Watching starts before looking, so nothing that lands in between is missed.
+        var sources = _library.Sources(); Watch(sources);
         try { Installed = _installed(); } catch (Exception e) when (e is SharpGen.Runtime.SharpGenException or DllNotFoundException) { Installed = null; }
         var walk = new WalkResult();
-        var sources = _library.Sources();
         foreach (var s in sources) FolderWalker.Walk(s.Path, s.Recursive, walk, cancel);
         foreach (var p in Installed ?? [])
             if (FolderWalker.IsFont(p) && !walk.Fonts.ContainsKey(p) && new FileInfo(p) is { Exists: true } f) walk.Fonts[p] = new FoundFile(p, f.Length, f.LastWriteTimeUtc.Ticks);
         LastWalk = walk;
-        Watch(sources);
 
         var known = _index.Files().ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
         var back = walk.Fonts.Values.Where(f => known.TryGetValue(f.Path, out var k) && k.Missing && k.Size == f.Size && k.Stamp == f.Stamp).Select(f => f.Path).ToList();
@@ -76,6 +80,13 @@ public sealed class Indexer : IDisposable
         // Changed first, then new files, so the visible library corrects itself quickly.
         Changed?.Invoke();
         if (todo.Count > 0) await ReadAsync(todo, known, cancel);
+        var fresh = todo.Where(f => !known.ContainsKey(f.Path)).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (known.Count > 0 && fresh.Count is > 0 and <= 500)
+        {
+            var hashes = _index.Files().Where(f => fresh.Contains(f.Path) && f.Error is null).Select(f => f.Hash).ToHashSet();
+            var names = _index.Faces().Where(f => hashes.Contains(f.Hash)).Select(f => f.Info.Family).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
+            if (names.Count > 0) Arrived?.Invoke(names);
+        }
 
         // Only now, with moved files already found again under their content, is anything treated as gone.
         var gone = known.Values.Where(k => !walk.Fonts.ContainsKey(k.Path)).ToList();
@@ -85,6 +96,7 @@ public sealed class Indexer : IDisposable
         _index.Remove(gone.Except(offline).Select(g => g.Path));
         _index.Prune(_library.ReferencedHashes());
         Changed?.Invoke();
+        LookAgain(walk);
     }
 
     private async Task ReadAsync(List<FoundFile> todo, Dictionary<string, IndexedFile> known, CancellationToken cancel)
@@ -128,18 +140,47 @@ public sealed class Indexer : IDisposable
 
     private static bool Under(string path, string source) => path.Equals(source, StringComparison.OrdinalIgnoreCase) || path.StartsWith(source.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Tests switch this off so the machine's own fonts do not disturb them.</summary>
+    public bool WatchSystem { get; init; } = true;
+
+    /// <summary>A busy folder such as Downloads changes all day. Only fonts and folders are worth a look at the disk.</summary>
+    private void Seen(string path, WatcherChangeTypes what)
+    {
+        if (FolderWalker.IsFont(path)) { if (what != WatcherChangeTypes.Deleted) lock (_expected) { _expected.Add(path); _looks = 0; } Nudge(); return; }
+        if (what == WatcherChangeTypes.Changed) return;
+        if (Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase)) { if (what != WatcherChangeTypes.Deleted) ArchiveArrived?.Invoke(path); return; }
+        if (what == WatcherChangeTypes.Deleted ? !Path.HasExtension(path) : Directory.Exists(path)) Nudge();
+    }
+
+    private readonly HashSet<string> _expected = new(StringComparer.OrdinalIgnoreCase); private int _looks;
+
+    /// <summary>Windows can take a while to activate a font after its file appears, so a new file that is not listed yet earns a few more looks.</summary>
+    private void LookAgain(WalkResult walk)
+    {
+        lock (_expected)
+        {
+            _expected.RemoveWhere(p => walk.Fonts.ContainsKey(p) || !File.Exists(p));
+            if (_expected.Count == 0 || _looks >= 6) { _expected.Clear(); _looks = 0; return; }
+            Nudge(1500 << _looks++);
+        }
+    }
+
+    private string _watched = "";
     private void Watch(List<Source> sources)
     {
         lock (_watchers)
         {
+            // Rebuilding on every pass would leave short gaps with nobody watching.
+            var now = string.Join('|', sources.Where(s => Directory.Exists(s.Path)).Select(s => s.Path + s.Recursive)); if (now == _watched && _watchers.Count > 0) return; _watched = now;
             foreach (var w in _watchers) w.Dispose();
             _watchers.Clear();
-            foreach (var s in sources.Where(s => Directory.Exists(s.Path)))
+            // Installers do not always announce a new font, so the two folders Windows installs into are watched as well.
+            foreach (var s in sources.Concat(WatchSystem ? [new Source(FontRemover.WindowsFolder, false), new Source(FontRemover.UserFolder, false)] : []).DistinctBy(s => s.Path, StringComparer.OrdinalIgnoreCase).Where(s => Directory.Exists(s.Path)))
             {
                 try
                 {
                     var w = new FileSystemWatcher(s.Path) { IncludeSubdirectories = s.Recursive, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size, InternalBufferSize = 32768 };
-                    w.Created += (_, _) => Nudge(); w.Changed += (_, _) => Nudge(); w.Deleted += (_, _) => Nudge(); w.Renamed += (_, _) => Nudge(); w.Error += (_, _) => Nudge(5000);
+                    w.Created += (_, e) => Seen(e.FullPath, e.ChangeType); w.Changed += (_, e) => Seen(e.FullPath, e.ChangeType); w.Deleted += (_, e) => Seen(e.FullPath, e.ChangeType); w.Renamed += (_, e) => { Seen(e.OldFullPath, WatcherChangeTypes.Deleted); Seen(e.FullPath, e.ChangeType); }; w.Error += (_, _) => { lock (_watchers) _watched = ""; Nudge(5000); };
                     w.EnableRaisingEvents = true;
                     _watchers.Add(w);
                 }

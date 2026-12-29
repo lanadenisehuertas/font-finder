@@ -41,6 +41,7 @@ public sealed class ListSheet : Sheet
         List.SelectionChanged += (_, _) => SelectionChanged?.Invoke();
         List.PreviewKeyDown += OnListKey;
         List.PreviewMouseLeftButtonUp += OnListClick;
+        List.PreviewMouseRightButtonDown += (_, e) => e.Handled = true; List.PreviewMouseRightButtonUp += OnListMenu;
 
         var root = new DockPanel(); DockPanel.SetDock(find, Dock.Top); DockPanel.SetDock(_chips, Dock.Top); var line = Kit.Hairline(); DockPanel.SetDock(line, Dock.Top);
         root.Children.Add(find); root.Children.Add(_chips); root.Children.Add(line);
@@ -159,6 +160,7 @@ public sealed class ListSheet : Sheet
         }
         else if (plain && e.Key == Key.Enter) Palette.Open(new InspectorSheet(Model, Palette, row.Pick));
         else if (plain && e.Key == Key.Space) Model.ToggleShortlist(row.Pick);
+        else if (plain && e.Key == Key.Delete) Palette.Open(new DeleteSheet(Model, Palette, (Selected.Count > 0 ? Selected : [row]).Select(r => r.Family)));
         else if (plain && e.Key == Key.F) Model.Library.SetFavorite([.. row.Family.Faces.Select(f => f.Id)], !row.Family.Favorite);
         else if (plain && e.Key == Key.Right && !row.IsStyle) Expand(row.Family, true);
         else if (plain && e.Key == Key.Left) Expand(row.Family, false);
@@ -169,6 +171,18 @@ public sealed class ListSheet : Sheet
     }
 
     private double ScrollFor(int i) { var top = i / _panel!.Columns * _panel.ItemHeight; return top < _panel.VerticalOffset ? top : top + _panel.ItemHeight > _panel.VerticalOffset + _panel.ViewportHeight ? top + _panel.ItemHeight - _panel.ViewportHeight : _panel.VerticalOffset; }
+
+    private void OnListMenu(object sender, MouseButtonEventArgs e)
+    {
+        for (var o = e.OriginalSource as DependencyObject; o is not null and not ListBox; o = o is Visual ? VisualTreeHelper.GetParent(o) : null)
+        {
+            if (o is not ListBoxItem { DataContext: Row row } item) continue;
+            var rows = Selected.Contains(row) ? Selected : [row]; Palette.Activate(); e.Handled = true;
+            Kit.Menu(item, Kit.Item("Open", () => Palette.Open(new InspectorSheet(Model, Palette, row.Pick))), Kit.Item("Copy family name", () => Palette.Copy(row.Face.Info.Family, "family name")), Kit.Item("Show the file", () => { if (!Shell.Native.Reveal(row.Face.Paths[0])) Model.Say("The file is no longer there."); }, enabled: row.Face.Status != FontStatus.Unavailable),
+                "-", Kit.Item(rows.Count > 1 ? $"Delete {rows.Count} families" : "Delete this font", () => Palette.Open(new DeleteSheet(Model, Palette, rows.Select(r => r.Family)))));
+            return;
+        }
+    }
 
     private void OnListClick(object sender, MouseButtonEventArgs e)
     {

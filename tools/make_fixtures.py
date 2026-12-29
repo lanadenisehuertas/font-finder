@@ -172,22 +172,34 @@ def fixtures(out):
         z.writestr(zipfile.ZipInfo("Inside.ttf", (2026, 1, 1, 0, 0, 0)), good)
 
 
-def bulk(out, count):
-    """count distinct single-face files: 4 styles per family, Latin coverage, cheap to build."""
+STYLES = [("Regular", 400, False, 90), ("Bold", 700, False, 160), ("Italic", 400, True, 90), ("Bold Italic", 700, True, 160)]
+
+
+def bulk_part(job):
+    """Write every file whose number is start, start + step, and so on."""
     from io import BytesIO
-    os.makedirs(out, exist_ok=True)
-    styles = [("Regular", 400, False, 90), ("Bold", 700, False, 160), ("Italic", 400, True, 90), ("Bold Italic", 700, True, 160)]
+    out, start, count, step = job
     base = []
-    for s, w, i, st in styles:
+    for s, w, i, st in STYLES:
         b = BytesIO(); build(None, "Bulk", s, weight=w, italic=i, stem=st).save(b); base.append(b.getvalue())
-    for n in range(count):
-        s = styles[n % 4][0]; fam = f"Bulk {n // 4:05d}"
+    for n in range(start, count, step):
+        s = STYLES[n % 4][0]; fam = f"Bulk {n // 4:05d}"
         f = TTFont(BytesIO(base[n % 4]), lazy=True, recalcTimestamp=False)
         for r in f["name"].names:
             t = {1: fam, 3: f"{fam}-{s}", 4: f"{fam} {s}", 6: f"Bulk{n // 4:05d}-{s.replace(' ', '')}"}.get(r.nameID)
             if t:
                 r.string = t
-        f.save(os.path.join(out, f"bulk{n:05d}.ttf"), reorderTables=None)
+        with open(os.path.join(out, f"bulk{n:05d}.ttf"), "wb") as file:
+            f.save(file, reorderTables=None)
+
+
+def bulk(out, count):
+    """count distinct single-face files: 4 styles per family, Latin coverage, cheap to build."""
+    from multiprocessing import Pool
+    os.makedirs(out, exist_ok=True)
+    jobs = max(1, min(6, (os.cpu_count() or 2) // 2))
+    with Pool(jobs) as pool:
+        pool.map(bulk_part, [(out, k, count, jobs) for k in range(jobs)])
 
 
 if __name__ == "__main__":

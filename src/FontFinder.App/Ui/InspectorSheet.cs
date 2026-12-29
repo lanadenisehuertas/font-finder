@@ -223,7 +223,8 @@ public sealed class InspectorSheet : Sheet
             Kit.Item("Add a second setting to the shortlist", () => Model.Add(_pick)),
             "-", Kit.Item("Show the file", () => { if (!Shell.Native.Reveal(_face.Paths[0])) Model.Say("The file is no longer there."); }, enabled: there),
             _face.Status == FontStatus.PreviewOnly ? Kit.Item("How to install this font", Install) : null,
-            _pick.Own != Overrides.None ? Kit.Item("Follow the shared sample again", () => Set(_pick with { Own = Overrides.None })) : null);
+            _pick.Own != Overrides.None ? Kit.Item("Follow the shared sample again", () => Set(_pick with { Own = Overrides.None })) : null,
+            "-", Kit.Item("Delete this font", () => Palette.Open(new DeleteSheet(Model, Palette, [_face.Family])), enabled: there));
     }
 
     private void Install() => Model.Say("Windows can install this font if its license allows it. Open the Windows preview and press Install there. The status here updates by itself.", "Open preview", () =>

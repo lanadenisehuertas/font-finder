@@ -38,6 +38,25 @@ public class FilterTests
         Assert.Empty(Run(c, "solo zebra"));
     }
 
+    [Fact] public async Task Nearest_weight_is_offered_and_marked_and_other_filters_still_hold()
+    {
+        var (lab, c) = await Load("Quad-Regular.ttf", "Quad-Bold.ttf", "Narrow-Bold.ttf", "Wide-Black.ttf"); using var _ = lab;
+        List<Match> Near(params Filter[] f) => FilterEngine.RunNearest(c, "FFX", f, None, FilterEngine.Run(c, "FFX", f, None));
+        var black = Near(W("Black")); Assert.All(black, m => Assert.True(m.Nearest));
+        Assert.Equal("Bold", black.Single(m => m.Family.Name == "FFX Quad").Label);
+        Assert.DoesNotContain(black, m => m.Family.Name == "FFX Wide");
+        Assert.Equal(["FFX Narrow"], Near(W("Black"), new Filter(Group.Width, "Condensed")).Select(m => m.Family.Name));
+        Assert.Empty(Near(new Filter(Group.Width, "Condensed")));
+    }
+
+    [Fact] public async Task Known_faces_are_reread_after_a_new_scan()
+    {
+        using var lab = new Lab("Solo-Regular.ttf"); await lab.Scan();
+        var first = lab.Index.Faces(); Assert.Same(first, lab.Index.Faces());
+        lab.Add("Narrow-Bold.ttf"); await lab.Scan();
+        Assert.Contains(lab.Index.Faces(), f => f.Info.Family == "FFX Narrow");
+    }
+
     [Fact] public async Task Counts_and_zero_result_help_agree_with_the_filter()
     {
         var (lab, c) = await Load("Quad-Regular.ttf", "Quad-Bold.ttf", "Narrow-Bold.ttf", "Wide-Black.ttf", "Solo-Regular.ttf"); using var _ = lab;

@@ -76,6 +76,7 @@ public sealed class PaletteWindow : Window
         Front.Visibility = Visibility.Collapsed; if (_stack.Count > 6) { var keep = _stack.Reverse().Take(5).ToArray(); foreach (var x in _stack.Except(keep)) { x.Closed(); _host.Children.Remove(x); } _stack.Clear(); foreach (var x in keep) _stack.Push(x); }
         _stack.Push(s); _host.Children.Add(s); s.Opened(); Resize(s); Bar(); if (IsActive) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (ReferenceEquals(Front, s) && !s.IsKeyboardFocusWithin) s.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); });
     }
+    public void Home() { while (Front != List && Back()) { } }
     public bool Back()
     {
         if (_stack.Count < 2) return false;
@@ -117,7 +118,7 @@ public sealed class PaletteWindow : Window
     {
         var rows = List.Selected; _bulk.Show(rows.Count > 1); if (rows.Count < 2) return; var p = new WrapPanel { Margin = new Thickness(Kit.Gutter, 6, 8, 6) }; p.Children.Add(Kit.Label($"{rows.Count} selected").With(t => t.VerticalAlignment = VerticalAlignment.Center).Pad(0, 0, 10, 0));
         void Act(string t, Action a) => p.Children.Add(Kit.Button(t, a).Pad(0, 0, 6, 0)); FaceId[] faces = [.. rows.SelectMany(r => r.Family.Faces).Select(f => f.Id).Distinct()];
-        Act("Tag", () => Open(new TagSheet(_model, this, rows))); Act("Favorite", () => { _model.Library.SetFavorite(faces, true); _model.SayUndo(); }); Act("Shortlist", () => _model.Add([.. rows.Select(r => r.Pick)])); _bulk.Child = p;
+        Act("Tag", () => Open(new TagSheet(_model, this, rows))); Act("Favorite", () => { _model.Library.SetFavorite(faces, true); _model.SayUndo(); }); Act("Shortlist", () => _model.Add([.. rows.Select(r => r.Pick)])); Act("Delete", () => Open(new DeleteSheet(_model, this, rows.Select(r => r.Family)))); _bulk.Child = p;
     }
     private void Say(Notice n) { _current = n; _notice.Text = n.Text; _noticeAct.Content = n.Action; _noticeAct.Show(n.Action is not null); _noticeBar.Show(true); (UIElementAutomationPeerOf(_notice))?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged); _noticeTimer.Stop(); _noticeTimer.Interval = TimeSpan.FromSeconds(n.Action is null ? 5 : 12); _noticeTimer.Start(); }
     private static System.Windows.Automation.Peers.AutomationPeer? UIElementAutomationPeerOf(UIElement e) => System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(e) ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(e);
