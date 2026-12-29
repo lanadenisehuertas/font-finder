@@ -3,108 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Font Finder: your words in every font you own</title>
-<meta name="description" content="A free, open source font palette for Windows. Type your line, set the width you have, and see which of your fonts fit.">
+<title>Font Finder: see your own words in every font on your PC</title>
+<meta name="description" content="A free, open source window for Windows that shows your line of text in every font you have and marks the ones that are too wide or missing a character.">
+<meta name="theme-color" content="#4d4d31">
 <meta property="og:title" content="Font Finder">
-<meta property="og:description" content="Your words in every font you own. Red means it won't fit.">
-<meta property="og:image" content="img/card.png">
+<meta property="og:description" content="See your own words in every font on your PC. Free and open source, for Windows.">
+<meta property="og:image" content="https://lanadenisehuertas.github.io/font-finder/img/card.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 
-<header class="gauge" id="gauge">
-  <a class="brand" href="#main"><img src="icon.svg" alt="" width="36" height="36"><span>Font Finder</span></a>
+<header>
   <canvas id="ticks" aria-hidden="true"></canvas>
+  <a class="brand" href="#main"><img src="icon.svg" alt="" width="34" height="34"><span>Font Finder</span></a>
+  <div class="edge" id="edge" role="slider" tabindex="0" aria-label="Paper width in pixels" aria-valuemin="80" aria-valuemax="600" aria-valuenow="320"><b id="flag">320</b></div>
 </header>
-<div class="ink" id="ink" aria-hidden="true"></div>
-<div class="line" id="line" role="slider" tabindex="0" aria-label="Width you have, in pixels" aria-valuemin="80" aria-valuemax="600" aria-valuenow="320"><b id="flag">320</b></div>
 
 <main id="main">
   <section class="hero">
-    <div class="press" id="press" aria-hidden="true"></div>
-    <div class="pitch above">
-      <h1>Your words in every font you own. Red means it won't fit.</h1>
-      <div>
-        <p>Font Finder is a small palette that floats over your design app on Windows. Type the line you are setting, drag the ruler to the width you have, and pick from what is left.</p>
-        <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/latest/download/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Read the code</a></p>
-      </div>
+    <div class="sheet chalk" aria-hidden="true"></div>
+    <h1><span class="l1 cut">Find the font</span> <span class="l2 cut" id="l2">that fits.</span></h1>
+    <div class="slip blush">
+      <p>Font Finder is a small window that sits over your design app on Windows. Type a line and set the width you have. You see that line in every font on your PC, with the ones that are too wide or missing a character marked.</p>
+      <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.0/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
     </div>
   </section>
 
-  <section class="try" aria-labelledby="try-h">
-    <div class="above head">
-      <h2 id="try-h">Set your own line</h2>
-      <p>These 12 typefaces stand in for your library. Drag the line, or press the arrow keys on it.</p>
+  <section aria-labelledby="try-h">
+    <div class="card putty">
+      <h2 id="try-h">Try your own line</h2>
+      <form id="form">
+        <label for="words">Text</label>
+        <input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café Luna, from ₱250">
+        <label class="tick"><input type="checkbox" id="fits"> <span>Hide what doesn’t fit</span></label>
+        <output id="tally" for="words fits"></output>
+      </form>
+      <p>Drag the edge of the paper to change the width. The 12 fonts below are open source and stand in for yours. Some of them have no ₱, so the page leaves a hole there, as the app does.</p>
     </div>
-    <form class="above type" id="form">
-      <label for="words">Your line</label>
-      <input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café ₱250">
-      <label class="tick"><input type="checkbox" id="fits"> <span>Only what fits</span></label>
-      <output id="tally" for="words fits"></output>
-    </form>
     <ol class="rows" id="rows"></ol>
-    <p class="none above" id="none" hidden>Nothing here is that narrow. Drag the line to the right, or shorten your words.</p>
+    <p class="none" id="none" hidden>None of these are that narrow. Widen the paper or shorten the line.</p>
   </section>
 
   <section class="fit" aria-labelledby="fit-h">
-    <div class="above head">
-      <h2 id="fit-h">One font, many widths</h2>
-      <p>Some fonts can narrow without being squashed. Font Finder gives you their real sliders and keeps the exact numbers with your project.</p>
-    </div>
-    <p class="stretch" id="stretch"></p>
-    <div class="above axes">
-      <label for="wdth">Width <output id="wdth-n">150</output></label><input type="range" id="wdth" min="50" max="150" value="150">
-      <label for="wght">Weight <output id="wght-n">800</output></label><input type="range" id="wght" min="100" max="900" value="800">
-      <button class="button" type="button" id="make">Make it fit</button>
-      <span id="made" role="status"></span>
+    <div class="strip"><div class="sheet sage" aria-hidden="true"></div><p class="stretch cut" id="stretch"></p></div>
+    <div class="card manila">
+      <h2 id="fit-h">Narrow a variable font</h2>
+      <p>This is Anybody, a font with an adjustable width. Move the sliders, or let the page look for the widest setting that still fits on the paper. The app has the same sliders and saves the exact numbers with your project.</p>
+      <div class="axes">
+        <label for="wdth">Width <output id="wdth-n">150</output></label><input type="range" id="wdth" min="50" max="150" value="150">
+        <label for="wght">Weight <output id="wght-n">800</output></label><input type="range" id="wght" min="100" max="900" value="800">
+      </div>
+      <p class="go"><button class="button" type="button" id="make">Fit it to the paper</button> <span id="made" role="status"></span></p>
     </div>
   </section>
 
-  <section class="app above" aria-labelledby="app-h">
+  <section class="app" aria-labelledby="app-h">
     <div class="shots">
-      <img src="img/list.png" width="380" height="760" alt="The Font Finder palette showing a café headline in several fonts. Letters past the 320 pixel line are red.">
-      <img src="img/inspector.png" width="380" height="760" loading="lazy" alt="One variable font opened, with weight and width sliders and its real styles.">
+      <img src="img/list.png" width="380" height="760" alt="Font Finder listing 18 font families, each showing the line Café Luna, from ₱250. Bowlby One is marked as 73 pixels too wide and missing the ₱ sign.">
+      <video id="film" width="380" height="760" poster="img/inspector.png" muted loop playsinline preload="none" aria-label="A recording of one font opened in Font Finder. The width slider moves and the line of text narrows until it fits."><source src="img/inspector.webm" type="video/webm"></video>
+      <button class="hold" type="button" data-hold="film">Pause</button>
     </div>
-    <div class="say">
-      <h2 id="app-h">It floats. Your work stays in front.</h2>
-      <p>Press Ctrl Alt Shift F and the palette comes up beside your layout without taking the keyboard. Press it again and it is gone.</p>
-      <dl>
-        <dt>Finds the gaps</dt><dd>If a font has no ₱ or no é, it says so by name. It never swaps in another font quietly.</dd>
-        <dt>Keeps up by itself</dt><dd>Install a font, drop one in a folder or download a ZIP of them. The list updates while you work.</dd>
-        <dt>Clears out the old ones</dt><dd>Delete fonts you no longer want. You see each file first, and they go to the Recycle Bin.</dd>
-        <dt>Remembers the choice</dt><dd>Save the font, size, tracking and axis values to a project, such as “headline” and “price” for one client.</dd>
-      </dl>
+    <div class="card putty">
+      <h2 id="app-h">In the app</h2>
+      <p>Ctrl Alt Shift F shows and hides it from any program. Your cursor stays in the document you were typing in.</p>
+      <p>Fonts you install, or drop into a folder it watches, turn up in the list by themselves, usually within a few seconds. If you download a ZIP of fonts, it offers to unpack it.</p>
+      <p>You can delete fonts from the list too. It names the files first, then moves them to the Recycle Bin.</p>
+      <p>Once you have picked something, save it to a project as “Headline” or “Price”. The size, spacing and slider values are saved with it.</p>
     </div>
   </section>
 
   <section class="numbers" aria-labelledby="num-h">
-    <div class="above head">
-      <h2 id="num-h">Measured with <span id="faces">11,672</span> fonts loaded</h2>
-      <p>On a 2020 laptop (Ryzen 7 4800H). The <a href="https://github.com/lanadenisehuertas/font-finder/blob/main/docs/TEST-REPORT.md">test report</a> has every figure, including the ones that missed their target.</p>
+    <div class="card sage">
+      <h2 id="num-h">Speed with 3,361 font families</h2>
+      <p>Timed on a 2020 laptop with a Ryzen 7 4800H. The strips show typical times, one pixel per millisecond on the ruler. Starting the app takes about 4 seconds, twice the goal, and a busy PC is slower at all of this. The <a href="https://github.com/lanadenisehuertas/font-finder/blob/v0.1.0/docs/TEST-REPORT.md">test report</a> has the rest.</p>
     </div>
     <ul id="bars"></ul>
+    <div class="pad"><div class="leaves" id="pad" aria-hidden="true"></div><button class="hold" type="button" data-hold="pad">Pause</button></div>
   </section>
 
-  <section class="plain above" aria-labelledby="plain-h">
-    <h2 id="plain-h">Good to know first</h2>
-    <div>
-      <p>Your fonts are read where they are. Nothing is uploaded, and the app has no account and no network code.</p>
-      <p>Your sample text stays in memory. It is saved only if you tick the box.</p>
-      <p>Windows 10 or 11, 64-bit only. The app is not code-signed, so Windows asks you to confirm the first time.</p>
-      <p>It cannot float over a game or a video in exclusive full screen. Guesses such as “elegant” are marked as guesses, with the reason.</p>
+  <section aria-labelledby="know-h">
+    <div class="card chalk wide">
+      <h2 id="know-h">Before you download</h2>
+      <div>
+        <p>The app has no account and makes no network connections. It reads your fonts where they are and keeps your sample text in memory unless you tick the box to save it.</p>
+        <p>It has been tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. It isn’t code-signed, so Windows will ask you to confirm the first time you open it.</p>
+        <p>It can’t sit on top of a game or video in exclusive full screen. Labels like “elegant” are guesses based on the font’s name and shape, and you can correct them.</p>
+        <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.0/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
+      </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="press small" id="press2" aria-hidden="true"></div>
-  <div class="above foot">
-    <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/latest/download/FontFinder-win-x64.zip">Download for Windows</a> <a href="https://github.com/lanadenisehuertas/font-finder">Read the code</a></p>
-    <p>Free under the MIT licence. The typefaces on this page are open source under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
-  </div>
+  <p>Font Finder is free under the MIT licence. The fonts on this page are under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
 </footer>
 <script src="page.js" type="module"></script>
 </body>
