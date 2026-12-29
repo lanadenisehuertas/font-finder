@@ -19,4 +19,7 @@
     <!-- The worker runs as its own process, so it only has to sit next to the app. -->
     <ProjectReference Include="..\FontFinder.Worker\FontFinder.Worker.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
+  </ItemGroup>
 </Project>

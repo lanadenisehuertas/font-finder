@@ -42,13 +42,20 @@ public class ArrivalTests
     {
         using var lab = new Lab(); var zip = Path.Combine(lab.Fonts, "Pack.zip"); var font = File.ReadAllBytes(Fx.File("Solo-Regular.ttf"));
         using (var a = ZipFile.Open(zip, ZipArchiveMode.Create))
-            foreach (var (name, data) in ((string, byte[])[])[("a/Solo.ttf", font), ("b/Solo.ttf", font), ("../../escape.ttf", font), ("OFL.txt", [1]), ("setup.exe", [1]), ("__MACOSX/._Solo.ttf", [1])]) { using var s = a.CreateEntry(name).Open(); s.Write(data); }
-        Assert.Equal(3, FontArchive.Count(zip));
+            foreach (var (name, data) in ((string, byte[])[])[("a/Solo.ttf", font), ("b/Solo.ttf", font), ("../../escape.ttf", font), ("OFL.txt", [1]), ("CON.ttf", font), ("setup.exe", [1]), ("__MACOSX/._Solo.ttf", [1])]) { using var s = a.CreateEntry(name).Open(); s.Write(data); }
+        Assert.Equal(4, FontArchive.Count(zip));
         var folder = FontArchive.Extract(zip); Assert.Equal(Path.Combine(lab.Fonts, "Pack"), folder);
-        Assert.Equal(["escape.ttf", "OFL.txt", "Solo (2).ttf", "Solo.ttf"], Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(f => Path.GetFileName(f)!).Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(["escape.ttf", "OFL.txt", "Solo (2).ttf", "Solo.ttf", "_CON.ttf"], Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(f => Path.GetFileName(f)!).Order(StringComparer.OrdinalIgnoreCase));
         Assert.False(File.Exists(Path.Combine(lab.Root, "escape.ttf"))); Assert.True(File.Exists(zip));
         Assert.Equal(folder + " (2)", FontArchive.Extract(zip));
         File.WriteAllText(zip, "not a zip"); Assert.Equal(0, FontArchive.Count(zip));
+    }
+
+    [Fact] public void A_file_Windows_would_not_keep_is_never_deleted()
+    {
+        using var lab = new Lab("Solo-Regular.ttf"); var mine = Path.Combine(lab.Fonts, "Solo-Regular.ttf"); var asked = Recycled.Yes;
+        var work = new Thread(() => asked = RecycleBin.Move(mine, undo: false)); work.SetApartmentState(ApartmentState.STA); work.Start(); work.Join();
+        Assert.Equal(Recycled.NoBin, asked); Assert.True(File.Exists(mine));
     }
 
     [Fact] public void Windows_fonts_and_shares_are_refused_and_a_font_in_use_stays()

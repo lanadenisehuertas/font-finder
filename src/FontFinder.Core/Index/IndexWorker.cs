@@ -68,9 +68,10 @@ public sealed class WorkerClient(string executable, TimeSpan? limit = null, para
     {
         for (var attempt = 0; ; attempt++)
         {
-            var p = _process ??= Start();
+            // A new worker has to start before it can read. On a busy computer that is slow, and it is not the font's fault.
+            var starting = _process is null; var p = _process ??= Start();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-            timeout.CancelAfter(_limit);
+            timeout.CancelAfter(starting ? _limit + TimeSpan.FromSeconds(30) : _limit);
             try
             {
                 await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(path, FontJson.Default.String).AsMemory(), timeout.Token);

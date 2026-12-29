@@ -46,7 +46,11 @@ public sealed class IndexStore : IDisposable
     /// <summary>Every face. Kept in memory until the index changes, because marking a favorite should not re-read the library.</summary>
     public List<IndexedFace> Faces()
     {
-        if (_faces is { } known) return known;
+        lock (_reading) return _faces ?? Read();
+    }
+    private readonly object _reading = new();
+    private List<IndexedFace> Read()
+    {
         var before = Volatile.Read(ref _edits);
         var read = ReadFaces();
         // A list read while a scan was writing is still a fair answer now, but not one to keep.
@@ -63,20 +67,28 @@ public sealed class IndexStore : IDisposable
         var lists = new Dictionary<string, string[]>();
         string[] L(string[] a) { if (a.Length == 0) return []; var k = string.Join('\n', a); return lists.TryGetValue(k, out var p) ? p : lists[k] = a.Select(S).ToArray(); }
         // Parsing is most of a cached start, so it is shared between a few threads. Sharing strings afterwards keeps memory low.
-        var rows = _db.Query("SELECT hash,info FROM faces", r => (Hash: r.GetString(0), Info: r.GetString(1)));
-        var parsed = new FaceInfo[rows.Count];
-        Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 6) }, i => parsed[i] = JsonSerializer.Deserialize(rows[i].Info, FontJson.Default.FaceInfo)!);
-        return rows.Select((row, i) =>
+        // Working in batches means the raw text of ten thousand records is never in memory at once.
+        var result = new List<IndexedFace>(); var batch = new List<(string Hash, byte[] Info)>(1024); var parsed = new FaceInfo[1024];
+        void Parse()
         {
-            var f = parsed[i];
-            return new IndexedFace(string.Intern(row.Hash), f with
+            Parallel.For(0, batch.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 6) }, i => parsed[i] = JsonSerializer.Deserialize(batch[i].Info, FontJson.Default.FaceInfo)!);
+            for (var i = 0; i < batch.Count; i++) result.Add(Lean(batch[i].Hash, parsed[i]));
+            batch.Clear();
+        }
+        IndexedFace Lean(string hash, FaceInfo f) => new(string.Intern(hash), f with
             {
                 Family = S(f.Family ?? ""), Style = S(f.Style ?? "Regular"), LegacyFamily = S(f.LegacyFamily ?? ""), Foundry = S(f.Foundry ?? ""), Version = S(f.Version ?? ""),
                 FullName = S(f.FullName ?? ""), PostScript = f.PostScript ?? "", Form = S(f.Form ?? ""), FormEvidence = S(f.FormEvidence ?? ""), SampleGlyphs = f.SampleGlyphs ?? "",
                 Features = L(f.Features ?? []), Scripts = L(f.Scripts ?? []), FineTags = L(f.FineTags ?? []), Moods = L(f.Moods ?? []), Aliases = L(f.Aliases ?? []), ColorFormats = L(f.ColorFormats ?? []),
                 Axes = f.Axes ?? [], Instances = f.Instances ?? [], Panose = [],
             });
-        }).ToList();
+        // Each batch is parsed after its query has ended, so saving a favorite never waits for the whole library to be read.
+        for (var (hash, index) = ("", -1L); ;)
+        {
+            _db.Query("SELECT hash,idx,CAST(info AS BLOB) FROM faces WHERE (hash,idx)>($1,$2) ORDER BY hash,idx LIMIT 1024", r => { batch.Add((hash = r.GetString(0), (byte[])r[2])); index = r.GetInt64(1); return 0; }, hash, index);
+            if (batch.Count == 0) return result;
+            Parse();
+        }
     }
 
     public bool HasFaces(string hash) => _db.Query("SELECT 1 FROM faces WHERE hash=$1 LIMIT 1", _ => 1, hash).Count > 0;

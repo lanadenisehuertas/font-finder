@@ -50,9 +50,9 @@ public static class FontRemover
                 // Windows keeps an installed font open until it is told to let go.
                 if (names.Count > 0) { touched = true; for (var i = 0; i < 16 && RemoveFontResource(path, 0, 0); i++) { } }
                 // The Windows font cache may look at the file for a moment after it is let go.
-                var gone = Recycle(path); for (var i = 0; i < 6 && !gone && names.Count > 0; i++) { Thread.Sleep(500); gone = Recycle(path); }
-                if (gone) { Unregister(names); result.Removed.Add(path); }
-                else { if (names.Count > 0) AddFontResource(path, 0, 0); result.Failed.Add((path, "another app is using it")); }
+                var moved = RecycleBin.Move(path); for (var i = 0; i < 6 && moved is Recycled.Failed && names.Count > 0; i++) { Thread.Sleep(500); moved = RecycleBin.Move(path); }
+                if (moved is Recycled.Yes) { Unregister(names); result.Removed.Add(path); }
+                else { if (names.Count > 0) AddFontResource(path, 0, 0); result.Failed.Add((path, moved is Recycled.NoBin ? "Windows would delete it for good, because the Recycle Bin is off for this drive" : "another app is using it")); }
             }
             if (touched) SendNotifyMessage(0xFFFF, 0x1D, 0, 0);
         });
@@ -74,16 +74,6 @@ public static class FontRemover
         foreach (var n in names) key?.DeleteValue(n, false);
     }
 
-    private static bool Recycle(string path)
-    {
-        // Undo, no questions, no error windows, but refuse rather than delete for good.
-        var op = new FileOperation { Kind = 3, From = path + "\0\0", Flags = 0x40 | 0x10 | 0x400 | 0x4 | 0x4000 };
-        return SHFileOperation(ref op) == 0 && !op.Aborted && !File.Exists(path);
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct FileOperation { public IntPtr Window; public uint Kind; public string From; public string? To; public ushort Flags; [MarshalAs(UnmanagedType.Bool)] public bool Aborted; public IntPtr Names; public string? Title; }
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHFileOperation(ref FileOperation op);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode, EntryPoint = "RemoveFontResourceExW")] private static extern bool RemoveFontResource(string path, uint flags, IntPtr reserved);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode, EntryPoint = "AddFontResourceExW")] private static extern int AddFontResource(string path, uint flags, IntPtr reserved);
     [DllImport("user32.dll", EntryPoint = "SendNotifyMessageW")] private static extern bool SendNotifyMessage(IntPtr window, uint message, IntPtr w, IntPtr l);

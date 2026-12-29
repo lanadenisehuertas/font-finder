@@ -15,7 +15,7 @@ namespace FontFinder.App.Ui;
 public sealed class InspectorSheet : Sheet
 {
     private Pick _pick; private CatalogFace _face; private readonly Action<Pick>? _replace; private string _from;
-    private readonly SpecimenView _big; private readonly TextBlock _title = Kit.Heading(), _bad = Kit.Bad().Wrapped(), _good = Kit.Quiet().Wrapped(), _own = Kit.Quiet().Wrapped();
+    private readonly SpecimenView _big; private readonly TextBlock _title = Kit.Heading(), _bad = Kit.Bad().Wrapped(), _room = Kit.Quiet(), _good = Kit.Quiet().Wrapped(), _own = Kit.Quiet().Wrapped();
     private readonly StackPanel _body = new(); private readonly Button _shortlist; private readonly StackPanel _axes = new(), _features = new(); private readonly WrapPanel _styles = new();
     private readonly Dictionary<string, NumberRow> _axisRows = []; private List<(string Tag, TextBlock Note)> _featureNotes = []; private CancellationTokenSource _probe = new();
     public override string Title => _face.Family.Name;
@@ -31,7 +31,7 @@ public sealed class InspectorSheet : Sheet
         _shortlist = Kit.Button("", Shortlist, id: "Shortlist this style"); _shortlist.MinHeight = 32;
 
         var stage = new ScrollViewer { Content = _big, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, CanContentScroll = false, Margin = new Thickness(0, 6, 0, 6) };
-        var facts = new StackPanel { Margin = new Thickness(Kit.Gutter, 8, Kit.Gutter, 8) }; foreach (var t in (TextBlock[])[_title, _bad, _good, _own]) { t.Margin = new Thickness(0, 0, 0, 2); facts.Children.Add(t); }
+        var facts = new StackPanel { Margin = new Thickness(Kit.Gutter, 8, Kit.Gutter, 8) }; foreach (var t in (TextBlock[])[_title, _bad, _room, _good, _own]) { t.Margin = new Thickness(0, 0, 0, 2); facts.Children.Add(t); }
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_bad, System.Windows.Automation.AutomationLiveSetting.Polite); _bad.Tagged("Problems"); _good.Tagged("Coverage"); _title.Tagged("Style");
         _title.TextTrimming = TextTrimming.None; _title.TextWrapping = TextWrapping.Wrap;
         var top = new StackPanel(); top.Children.Add(stage); top.Children.Add(Kit.Hairline()); top.Children.Add(facts);
@@ -72,6 +72,9 @@ public sealed class InspectorSheet : Sheet
         var r = _big.Result;
         _title.Text = _pick.Custom ? $"Custom{(_from.Length > 0 ? " · from " + _from : "")}" : _pick.Style;
         _bad.Text = r is null ? "" : Specimens.Problems(Model, _pick, r); _bad.Show(_bad.Text.Length > 0);
+        // Takes the place of the warning, so the sliders below stay still under the pointer when the text starts to fit.
+        var spare = r is null || r.Error is not null || r.Measure.LineWidths.Count == 0 ? -1 : Specimens.Limit(Model, _pick) - r.Measure.Width;
+        _room.Text = spare >= 0 ? $"Fits, {Math.Floor(spare):N0} px to spare" : ""; _room.Show(spare >= 0 && _bad.Text.Length == 0);
         if (r is not null)
         {
             var parts = new List<string>();

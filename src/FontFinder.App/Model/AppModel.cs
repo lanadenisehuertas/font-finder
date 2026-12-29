@@ -19,7 +19,7 @@ public sealed class AppModel : IDisposable
     private readonly DispatcherTimer _saveSample;
     private CancellationTokenSource _search = new();
     private bool _loading, _loadAgain, _visible = true, _stale;
-    private readonly Dictionary<(FaceId, string), bool> _shapeChecks = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(FaceId, string), bool> _shapeChecks = [];
 
     public string Folder { get; }
     public TypeEngine Engine { get; } = new();
@@ -60,6 +60,7 @@ public sealed class AppModel : IDisposable
         Indexer.Changed += () => ui.BeginInvoke(DispatcherPriority.Background, Reload);
         Library.Changed += () => ui.BeginInvoke(Reload);
         Indexer.Arrived += names => ui.BeginInvoke(DispatcherPriority.Background, () => Say(names.Count == 1 ? $"New font: {names[0]}" : $"{names.Count:N0} new families: {string.Join(", ", names.Take(3))}{(names.Count > 3 ? " and more" : "")}", "Show", () => { Search = ""; SetFilters([new Filter(Group.Collection, "Recently added")]); }));
+        Indexer.Failed += e => ui.BeginInvoke(DispatcherPriority.Background, () => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e)); // Handled with every other unexpected error, in Program.
         Indexer.ArchiveArrived += zip => ui.BeginInvoke(DispatcherPriority.Background, () => Archive(zip));
         // Downloads is where new fonts turn up. It is added once, listed under Fonts and folders, and stays away if removed there.
         if (Library.Get("downloads") is null) { Library.Set("downloads", "added"); if (Shell.Native.Downloads() is { } d && Directory.Exists(d)) Library.AddSource(d, true); }
@@ -183,12 +184,18 @@ public sealed class AppModel : IDisposable
 
     // Until Windows has been asked, last session's answer is a better guess than "Unknown".
     private HashSet<string>? _guess;
-    public void Start()
+    /// <summary>Reads the cached library while the window is still being built. The result is applied once the message loop runs.</summary>
+    public void Preload()
     {
         _guess = Read<HashSet<string>>("installed") is { } g ? new HashSet<string>(g, StringComparer.OrdinalIgnoreCase) : null;
         Reload();
+    }
+    public void Start()
+    {
         // Reading the disk waits until the cached library is on screen.
-        _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, async () => { await Indexer.ReconcileAsync(); if (Indexer.Installed is { } i) Library.Set("installed", JsonSerializer.Serialize(i)); });
+        _ui.BeginInvoke(DispatcherPriority.ApplicationIdle, async () => { await Indexer.ReconcileAsync(); if (Indexer.Installed is { } i) Library.Set("installed", JsonSerializer.Serialize(i));
+            // Loading leaves a lot of short-lived memory behind. The palette sits in the background all day, so it is handed back once.
+            await Task.Delay(3000); await Task.Run(() => { GC.Collect(2, GCCollectionMode.Aggressive, true, true); GC.WaitForPendingFinalizers(); }); });
     }
 
     public async void Refresh(int delay = 0)

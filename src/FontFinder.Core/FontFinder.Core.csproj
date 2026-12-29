@@ -6,4 +6,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Classify\known-families.tsv" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FontFinder.Tests" />
+  </ItemGroup>
 </Project>

@@ -28,18 +28,20 @@ public sealed class Indexer : IDisposable
     public event Action<IReadOnlyList<string>>? Arrived;
     /// <summary>A ZIP file landed in a watched folder.</summary>
     public event Action<string>? ArchiveArrived;
+    /// <summary>A pass that started by itself could not finish.</summary>
+    public event Action<Exception>? Failed;
 
     public Indexer(IndexStore index, LibraryStore library, string workerExecutable, Func<HashSet<string>>? installed = null)
     {
         (_index, _library, _worker, _installed) = (index, library, workerExecutable, installed ?? InstalledFonts.Paths);
-        _debounce = new Timer(_ => _ = ReconcileAsync());
+        _debounce = new Timer(async _ => { try { await ReconcileAsync(); } catch (Exception e) { Failed?.Invoke(e); } });
     }
 
     public bool Paused { get => !_go.IsSet; set { if (value) _go.Reset(); else _go.Set(); } }
     public void Cancel() { _go.Set(); _cancel.Cancel(); }
 
     /// <summary>Coalesces bursts of file events into one pass.</summary>
-    public void Nudge(int milliseconds = 1500) => _debounce.Change(milliseconds, Timeout.Infinite);
+    public void Nudge(int milliseconds = 1500) { try { _debounce.Change(milliseconds, Timeout.Infinite); } catch (ObjectDisposedException) { } }
 
     public async Task ReconcileAsync(bool retryProblems = false)
     {
@@ -57,6 +59,8 @@ public sealed class Indexer : IDisposable
         finally
         {
             _one.Release();
+            // A request can arrive between the last look at the flag and the release.
+            if (_again) Nudge(0);
             Progress?.Invoke(new IndexProgress("", 0, 0, false, false));
         }
     }
@@ -189,5 +193,5 @@ public sealed class Indexer : IDisposable
         }
     }
 
-    public void Dispose() { Cancel(); _debounce.Dispose(); lock (_watchers) foreach (var w in _watchers) w.Dispose(); }
+    public void Dispose() { Cancel(); lock (_watchers) foreach (var w in _watchers) w.Dispose(); _debounce.Dispose(); }
 }

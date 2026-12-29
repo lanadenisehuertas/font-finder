@@ -15,7 +15,7 @@ try {
   $r = (Find 'Fonts').Current.BoundingRectangle; Click-At ([int]($r.X + 40)) ([int]($r.Y + 50)); [void](Find 'Style'); Press 'More actions'; Press 'Delete this font'; Start-Sleep 1; if ($Shots) { Shot "$Shots\delete.png" }
   Press 'Move to the Recycle Bin'; $t = [Environment]::TickCount
   Check 'The file is gone' (Wait-Until { -not (Test-Path $to) } 15) $to
-  Check 'Windows no longer lists it' (-not (Get-ItemProperty $key).'FFX Solo (TrueType)') 'registry'
+  Check 'Windows no longer lists it' (Wait-Until { -not (Get-ItemProperty $key).'FFX Solo (TrueType)' } 5) 'registry'
   Check 'The list updates by itself' (Wait-Until { @(Rows).Count -eq 0 } 30) "$([Environment]::TickCount - $t) ms, $(Name-Of 'Notice')"
   $bin = (New-Object -ComObject Shell.Application).Namespace(10).Items() | Where-Object { $_.Name -like 'FFX-DeleteTest*' }; Check 'It is in the Recycle Bin' ([bool]$bin) $bin.Name
 } catch { $bad++; "FAIL  $_"; if ($Shots) { Shot "$Shots\delete-fail.png" } }

@@ -6,7 +6,8 @@ $n = [char]0xF1; $e1 = [char]0xE9; $peso = [char]0x20B1; $dash = [char]0x2014
 $cafe = "Pe${n}a & Co. $dash Caf$e1 ${peso}250"
 function Check([string]$What, [bool]$Ok, [string]$Seen = '') { if (-not $Ok) { $script:Failed++ }; '{0}  {1}{2}' -f $(if ($Ok) { 'pass' } else { 'FAIL' }), $What, $(if ($Seen) { "  [$Seen]" }) }
 function Snap([string]$Name) { if ($Shots) { [void](New-Item $Shots -ItemType Directory -Force); Start-Sleep -Milliseconds 400; Shot (Join-Path $Shots "$Name.png") } }
-function Has-Scan { [bool]($App.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition $AE::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Text))) | Where-Object { $_.Current.Name -like 'Reading fonts*' }) }
+# The window can change while it is being read. That is reported as an error and means the scan is still going.
+function Has-Scan { try { [bool]($App.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition $AE::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Text))) | Where-Object { $_.Current.Name -like 'Reading fonts*' }) } catch { $true } }
 function Settled { [void](Wait-Until { (Name-Of 'Count') -match '[1-9]' -and -not (Has-Scan) } 80) }
 function Items([string]$Like) { @($App.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like $Like }) }
 function Open-Font([string]$Family) { Type-In 'Find a font' $Family; [void](Wait-Until { @(Rows)[0] -like "$Family*" } 5); $r = (Find 'Fonts').Current.BoundingRectangle; Click-At ([int]($r.X + 40)) ([int]($r.Y + 50)); [void](Find 'Style') }
