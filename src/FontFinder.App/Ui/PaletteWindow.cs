@@ -95,7 +95,7 @@ public sealed class PaletteWindow : Window
     private void UnitName() => _unit.Named($"Unit: {(_model.Sample.Points ? "points" : "pixels")}. Switch", "Switch between pixels and points");
     private void SwitchUnit() { _model.SetSample(s => s with { Points = !s.Points }); _unit.Content = Unit; UnitName(); _size.Set(Shown(_model.Sample), false); }
     private void ShowType(bool on) { _typeToggle.IsChecked = on; _typeHost.Children.Clear(); _type = on ? new TypePanel(_model) : null; if (_type is not null) _typeHost.Children.Add(new ScrollViewer { Content = _type, MaxHeight = Math.Max(140, ActualHeight * 0.45), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, CanContentScroll = false }); }
-    private void SampleState() { _hint.Text = _model.IsPlaceholder ? "Preview text · showing a placeholder" : _ownText is not null ? "Preview text · sample" : "Preview text"; if (!_size.IsKeyboardFocusWithin && Math.Abs(_size.Value - Shown(_model.Sample)) > 0.01) _size.Set(Shown(_model.Sample), false); }
+    private void SampleState() { _hint.Text = _model.IsPlaceholder ? "Preview text · example" : _ownText is not null ? "Preview text · sample" : "Preview text"; if (!_size.IsKeyboardFocusWithin && Math.Abs(_size.Value - Shown(_model.Sample)) > 0.01) _size.Set(Shown(_model.Sample), false); }
     public void SetText(string text) => _text.Text = text;
     private void SampleMenu(Button over)
     {

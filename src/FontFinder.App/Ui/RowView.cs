@@ -91,7 +91,7 @@ public sealed class RowView : Grid
             else if (_model.ListExcerpt.Shortened) parts.Add("start of your text");
             if (Specimens.Facts(_model, row.Pick, r) is { Length: > 0 } f) parts.Add(f);
         }
-        else if (row.Face.Status == Core.Library.FontStatus.Unavailable) bad = "The file is not reachable";
+        else if (row.Face.Status == Core.Library.FontStatus.Unavailable) bad = "The file cannot be found";
         _bad.Text = bad; _bad.Show(bad.Length > 0); _bad.ToolTip = bad; _facts.Text = string.Join(" · ", parts); _facts.ToolTip = _facts.Text;
         row.Spoken = string.Join(", ", new[] { row.IsStyle ? "" : row.Family.Name, row.Pick.Style, bad, _facts.Text, _model.IsShortlisted(row.Pick) ? "shortlisted" : "" }.Where(s => s.Length > 0));
     }

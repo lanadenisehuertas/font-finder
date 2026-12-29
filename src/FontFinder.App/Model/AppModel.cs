@@ -79,7 +79,7 @@ public sealed class AppModel : IDisposable
         if (count == 0) { _offered.Remove(zip); return; }
         Say($"{Path.GetFileName(zip)} holds {(count == 1 ? "1 font" : $"{count} fonts")}", "Extract", async () =>
         {
-            try { var folder = await Task.Run(() => FontArchive.Extract(zip)); Say($"Extracted to {Path.GetFileName(folder)}. The archive is still there.", "Show folder", () => Shell.Native.Reveal(folder)); Indexer.Nudge(200); }
+            try { var folder = await Task.Run(() => FontArchive.Extract(zip)); Say($"Extracted to {Path.GetFileName(folder)}. The ZIP was kept.", "Show folder", () => Shell.Native.Reveal(folder)); Indexer.Nudge(200); }
             catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { Say($"Could not extract it: {e.Message}"); _offered.Remove(zip); }
         });
     }
@@ -269,7 +269,7 @@ public sealed class AppModel : IDisposable
         }
         if (added.Count > 0) _ = Indexer.ReconcileAsync();
         if (zip is not null) Say($"{Path.GetFileName(zip)} is an archive. Extract it first, then add the folder.", "Show archive", () => Shell.Native.Reveal(zip));
-        else if (added.Count > 0) Say(added.Count == 1 ? $"Added {Path.GetFileName(added[0].TrimEnd('\\'))}. The files stay where they are." : $"Added {added.Count} sources. The files stay where they are.");
+        else if (added.Count > 0) Say(added.Count == 1 ? $"Added {Path.GetFileName(added[0].TrimEnd('\\'))}. The files stay where they are." : $"Added {added.Count} folders and files. They stay where they are.");
         else if (refused > 0) Say("Font Finder reads TTF, OTF, TTC and OTC files, and folders that hold them.");
     }
 

@@ -20,10 +20,10 @@ public sealed class FontsSheet : Sheet
     private void Scan()
     {
         var p = Model.Progress; _scan.Children.Clear(); var faces = Model.Catalog.Faces.Values;
-        _progress.Text = p.Running ? p.Total > 0 ? $"{(Model.Indexer.Paused ? "Paused" : p.Stage)}: {p.Done:N0} of {p.Total:N0}" : p.Stage : $"{Words.Count(Model.Catalog.Families.Length, "family", "families")}, {Words.Count(faces.Count, "face", "faces")}. {Words.Count(faces.Count(f => f.Status == FontStatus.Installed), "face is", "faces are")} installed.";
+        _progress.Text = p.Running ? p.Total > 0 ? $"{(Model.Indexer.Paused ? "Paused" : p.Stage)}: {p.Done:N0} of {p.Total:N0}" : p.Stage : $"{Words.Count(Model.Catalog.Families.Length, "family", "families")}, {Words.Count(faces.Count, "style", "styles")}. {Words.Count(faces.Count(f => f.Status == FontStatus.Installed), "style is", "styles are")} installed in Windows.";
         _scan.Children.Add(_progress.Wrapped().Pad(0, 0, 0, 6)); var acts = new WrapPanel(); _scan.Children.Add(acts);
         void Act(string t, Action a) { var b = Kit.Button(t, a); b.Margin = new Thickness(0, 0, 6, 6); acts.Children.Add(b); }
-        if (p.Running) { Act(Model.Indexer.Paused ? "Continue" : "Pause", () => { Model.Indexer.Paused = !Model.Indexer.Paused; Scan(); }); Act("Stop", () => { Model.Indexer.Cancel(); Model.Say("Stopped. What was read so far stays usable."); }); }
+        if (p.Running) { Act(Model.Indexer.Paused ? "Continue" : "Pause", () => { Model.Indexer.Paused = !Model.Indexer.Paused; Scan(); }); Act("Stop", () => { Model.Indexer.Cancel(); Model.Say("Stopped. You can use the fonts read so far."); }); }
         else Act("Check for changes", () => _ = Model.Indexer.ReconcileAsync());
     }
 
@@ -31,12 +31,12 @@ public sealed class FontsSheet : Sheet
     {
         (_progress.Parent as Panel)?.Children.Remove(_progress); _body.Children.Clear(); _body.Children.Add(_scan); Scan();
         var sources = new StackPanel { Margin = new Thickness(Kit.Gutter, 0, 8, 8) };
-        sources.Children.Add(Kit.Quiet("Windows fonts are always listed. Folders are read in place: nothing is installed, moved, renamed or uploaded.").Wrapped().Pad(0, 0, 8, 8));
+        sources.Children.Add(Kit.Quiet("Font Finder shows the fonts that are on this PC. Fonts installed in Windows are always listed, and you can add folders. Files stay where they are and nothing is uploaded.").Wrapped().Pad(0, 0, 8, 8));
         var walk = Model.Indexer.LastWalk;
         foreach (var s in Model.Library.Sources())
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; var remove = Kit.Button("Remove", () => { Model.Library.RemoveSource(s.Path); _ = Model.Indexer.ReconcileAsync(); Model.Say("Removed from the catalog. The files were not touched.", "Undo", () => Model.AddSources([s.Path])); Build(); }, "Plain").Named("Remove " + s.Path); DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
-            var text = new StackPanel(); text.Children.Add(Kit.Label(s.Path).With(t => t.ToolTip = s.Path)); if (walk.Offline.Contains(s.Path)) text.Children.Add(Kit.Bad("Not reachable now. Its fonts come back when the drive does."));
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; var remove = Kit.Button("Remove", () => { Model.Library.RemoveSource(s.Path); _ = Model.Indexer.ReconcileAsync(); Model.Say("Removed from the list. The files were not touched.", "Undo", () => Model.AddSources([s.Path])); Build(); }, "Plain").Named("Remove " + s.Path); DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
+            var text = new StackPanel(); text.Children.Add(Kit.Label(s.Path).With(t => t.ToolTip = s.Path)); if (walk.Offline.Contains(s.Path)) text.Children.Add(Kit.Bad("Cannot be reached now. Its fonts come back when the drive is connected."));
             if (Directory.Exists(s.Path)) text.Children.Add(Kit.Check("Include subfolders", s.Recursive, on => { Model.Library.AddSource(s.Path, on); _ = Model.Indexer.ReconcileAsync(); }));
             row.Children.Add(text); sources.Children.Add(row);
         }
@@ -104,13 +104,13 @@ public sealed class SettingsSheet : Sheet
         };
         void Report() { problem.Text = Palette.ShortcutProblem ?? ""; problem.Show(Palette.ShortcutProblem is not null); }
         _body.Children.Add(box); _body.Children.Add(problem.Pad(0, 4, 0, 0));
-        _body.Children.Add(Kit.Quiet("The palette appears without taking focus from your editor. Click the text field when you want to type.").Wrapped().Pad(0, 4, 0, 4));
-        _body.Children.Add(Kit.Check("Put the cursor in the text field when the shortcut shows the palette", Model.Library.Get("focus") == "1", on => Model.Library.Set("focus", on ? "1" : "0")));
+        _body.Children.Add(Kit.Quiet("The window opens without taking the cursor out of your design app. Click the text field when you want to type.").Wrapped().Pad(0, 4, 0, 4));
+        _body.Children.Add(Kit.Check("Put the cursor in the text field when the shortcut shows the window", Model.Library.Get("focus") == "1", on => Model.Library.Set("focus", on ? "1" : "0")));
 
         Head("Backup"); _body.Children.Add(Kit.Quiet("Saves folders, tags, favorites, corrections, projects, filter sets and license notes. Font files are never included.").Wrapped().Pad(0, 0, 0, 6));
         var row = new WrapPanel(); row.Children.Add(Kit.Button("Save a backup", Export).Pad(0, 0, 6, 0)); row.Children.Add(Kit.Button("Restore a backup", Import)); _body.Children.Add(row);
 
-        Head("Font Finder"); _body.Children.Add(Kit.Quiet($"Version {typeof(SettingsSheet).Assembly.GetName().Version?.ToString(3)}. Works offline: no account, no uploads.\nData folder: {Model.Folder}").Wrapped().Pad(0, 0, 0, 6));
+        Head("Font Finder"); _body.Children.Add(Kit.Quiet($"Version {typeof(SettingsSheet).Assembly.GetName().Version?.ToString(3)}. It uses only the fonts on this PC, works offline and has no account.\nData folder: {Model.Folder}").Wrapped().Pad(0, 0, 0, 6));
         var last = new WrapPanel(); last.Children.Add(Kit.Button("Open data folder", () => Native.Reveal(Path.Combine(Model.Folder, "library.db"))).Pad(0, 0, 6, 0)); last.Children.Add(Kit.Button("Quit Font Finder", Palette.Quit)); _body.Children.Add(last);
     }
 

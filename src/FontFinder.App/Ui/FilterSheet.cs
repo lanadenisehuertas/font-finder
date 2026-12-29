@@ -37,14 +37,14 @@ public sealed class FilterSheet : Sheet
         Add("Form", true, F(Group.Form, Forms.All), "Broad shape. Some are guesses: open a font to see why, or to correct it.");
         Add("Weight", true, F(Group.Weight, FilterEngine.Weights.Select(w => w.Name)), extra: Kit.Check("Also show the nearest weight when a family has no exact one", Model.Sample.NearestWeight, on => Model.SetSample(s => s with { NearestWeight = on })));
         Add("Width and slant", true, [.. F(Group.Width, FilterEngine.Widths.Select(w => w.Name)), .. F(Group.Slant, FilterEngine.Slants)]);
-        Add("Whole family", true, F(Group.FamilyWide, ["Has true italic", "Has regular and bold"]), "These look at the family, not at the style shown.");
+        Add("Whole family", true, F(Group.FamilyWide, ["Has true italic", "Has regular and bold"]), "These check the whole family. The style in the list may be a different one.");
         Add("Use and mood", true, F(Group.Mood, FilterEngine.Moods.Concat(tags).Distinct(StringComparer.OrdinalIgnoreCase)), "Suggested for known families, plus your own tags.");
         Add("Library", true, [.. F(Group.Status, ["Installed", "Preview only", "Unavailable"]), .. F(Group.Collection, FilterEngine.Collections)]);
         var projects = Model.Library.Projects(); if (projects.Count > 0) Add("Projects", true, F(Group.Project, projects.Select(p => p.Name)));
         Add("Finer shape", false, F(Group.Detail, faces.SelectMany(f => f.Info.FineTags).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(t => t)));
         Add("Construction", false, [.. F(Group.Variable, ["Variable", "Static"]), .. F(Group.Spacing, ["Monospaced"]), .. F(Group.OpticalSize, ["Optical sizes"]), .. F(Group.Color, ["Color"])]);
         Add("OpenType features and figures", false, [.. F(Group.Feature, FilterEngine.Features.Select(f => f.Value)), .. F(Group.Numerals, FilterEngine.Numerals.Select(n => n.Value))]);
-        Add("Scripts", false, F(Group.Script, faces.SelectMany(f => f.Info.Scripts).Distinct().OrderBy(s => s)), "The core letters are present. That is not a promise of full language support.");
+        Add("Scripts", false, F(Group.Script, faces.SelectMany(f => f.Info.Scripts).Distinct().OrderBy(s => s)), "These fonts have the main letters. Some languages need more, so check with your own text.");
         var sources = Model.Library.Sources(); if (sources.Count > 0) Add("Folder", false, F(Group.Folder, sources.Select(s => s.Path)));
         var foundries = faces.Where(f => f.Info.Foundry.Length > 0).GroupBy(f => f.Info.Foundry, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Select(f => f.Family).Distinct().Count()).Take(24).Select(g => g.Key);
         Add("Foundry", false, F(Group.Foundry, foundries), "The largest ones. Type any foundry into Find a font.");
@@ -112,7 +112,7 @@ public sealed class TagSheet : Sheet
         var box = new StackPanel { Margin = new Thickness(Kit.Gutter, 12, Kit.Gutter, 12) };
         var add = Kit.Button("Add tag", Add, "Primary"); var line = new DockPanel { Margin = new Thickness(0, 0, 0, 12) }; add.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(add, Dock.Right); line.Children.Add(add); line.Children.Add(_new);
         _new.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { Add(); e.Handled = true; } };
-        box.Children.Add(line); box.Children.Add(Kit.Quiet("Pick a tag to add it to every selected family, or to take it off again. Tags follow the font files, so they survive rescans and moves.").Wrapped().Pad(0, 0, 0, 10)); box.Children.Add(_tags);
+        box.Children.Add(line); box.Children.Add(Kit.Quiet("Pick a tag to add it to every selected family, or to take it off again. A tag stays with its font file when you move or rename the file.").Wrapped().Pad(0, 0, 0, 10)); box.Children.Add(_tags);
         Content = Scroller(box); Build();
     }
 

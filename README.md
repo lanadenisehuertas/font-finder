@@ -2,14 +2,16 @@
 
 # Font Finder
 
-A small window for Windows that sits over your design app. Type the line you are setting, choose the width you have, and see that line in every font on your PC. Fonts that are too wide or missing a character are marked.
+A small Windows app for the fonts already on your PC. Type a line, set the width you have, and see the line in each of your fonts. It marks the ones that are too wide or missing a character.
+
+Everything happens on your PC. The app comes with no fonts of its own, has no account and makes no network connections.
 
 <p>
 <img src="site/img/list.png" width="300" alt="A list of font families, each showing the line Café Luna, from ₱250. One is marked as 73 pixels too wide and missing the ₱ sign.">
 <img src="site/img/inspector.png" width="300" alt="A variable font opened, with width and weight sliders and nine named styles.">
 </p>
 
-[See the landing page](https://lanadenisehuertas.github.io/font-finder/)
+[See the landing page](https://font-finder-tan.vercel.app/)
 
 ## Download
 
@@ -19,6 +21,7 @@ It has been tested on Windows 11. It should run on 64-bit Windows 10 from versio
 
 ## What it does
 
+- Lists the fonts installed in Windows and any font folders you add, and leaves the files where they are.
 - Shows your text in each font at its real size, and says how many pixels too wide it is.
 - Names any character a font does not have. It does not swap in another font without telling you.
 - Filters by form, weight, width, mood, script, OpenType feature, and whether the font supports your text.
@@ -27,8 +30,6 @@ It has been tested on Windows 11. It should run on 64-bit Windows 10 from versio
 - Lists new fonts by itself when you install them or drop them into a folder it watches.
 - Deletes fonts to the Recycle Bin after showing you each file.
 - Comes up with Ctrl Alt Shift F and leaves the cursor where you were typing.
-
-Fonts are read where they are. The app has no account and makes no network connections.
 
 The [user guide](docs/USER-GUIDE.md) covers everyday use and the known limitations. The [test report](docs/TEST-REPORT.md) lists what was tested, what missed its target and what has not been tested.
 
@@ -55,7 +56,7 @@ If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File t
 | `tools` | Packaging, benchmark and scripts that test the running app |
 | `site` | The landing page |
 
-The landing page is plain HTML, CSS and JavaScript with no build step. Its paper textures come from `tools/make_paper.py`, its cut-down fonts from `tools/make_web_fonts.py`, and its pictures of the app from `tools/web-shots.ps1` and `tools/web-film.ps1`. To publish it, run `git subtree push --prefix site origin gh-pages`.
+The landing page is plain HTML, CSS and JavaScript with no build step. Its paper textures come from `tools/make_paper.py`, its cut-down fonts from `tools/make_web_fonts.py`, and its pictures of the app from `tools/web-shots.ps1` and `tools/web-film.ps1`. To publish it, run `vercel deploy --prod` from a copy of `site/` in a folder named `font-finder`.
 
 Set `FONTFINDER_DATA` to a folder to run the app without touching your own library.
 
