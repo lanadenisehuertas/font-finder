@@ -121,9 +121,7 @@ public class IsolationTests
 {
     [Fact] public async Task Worker_crash_and_hang_are_contained()
     {
-        // A stand-in worker that dies or stalls on request, spoken to over the same protocol.
-        const string script = "while($l=[Console]::In.ReadLine()){ if($l -match 'crash'){[Environment]::Exit(5)}; if($l -match 'hang'){Start-Sleep 60}; [Console]::Out.WriteLine('{\"Path\":'+$l+',\"Hash\":\"ok\"}') }";
-        using var w = new WorkerClient("powershell.exe", TimeSpan.FromSeconds(8), "-NoProfile", "-Command", script);
+        using var w = new WorkerClient(Path.Combine(AppContext.BaseDirectory, "FontFinder.BadWorker.exe"), TimeSpan.FromSeconds(4));
         Assert.Equal("ok", (await w.ExamineAsync("a", default)).Hash);
         Assert.Contains("crashed", (await w.ExamineAsync("crash", default)).Error);
         Assert.Equal("ok", (await w.ExamineAsync("b", default)).Hash);

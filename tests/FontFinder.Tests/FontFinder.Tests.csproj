@@ -7,5 +7,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <ProjectReference Include="..\..\src\FontFinder.Core\FontFinder.Core.csproj" />
     <ProjectReference Include="..\..\src\FontFinder.Worker\FontFinder.Worker.csproj" />
+    <ProjectReference Include="..\FontFinder.BadWorker\FontFinder.BadWorker.csproj" />
   </ItemGroup>
 </Project>
