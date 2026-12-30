@@ -1,5 +1,14 @@
 // A working sample of the app window, with the fonts of this page in place of the ones on a PC.
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+// Reading a size makes the browser lay the page out. Each job is a generator that yields between writing and reading,
+// so jobs run side by side share one layout for each step instead of asking for one each.
+export const together = (...jobs) => { while (jobs.length) jobs = jobs.filter((j) => !j.next().done); };
+// Puts a line into an element, with a dashed box for each character the font lacks. Says whether anything changed.
+export function compose(e, f, s) {
+  const key = `${f.file} ${s}`; if (e.holds === key) return false; e.holds = key;
+  const parts = []; let run = ""; for (const c of s) { if (f.lacks(c)) { if (run) parts.push(run); run = ""; parts.push(el("i")); } else run += c; } if (run) parts.push(run);
+  e.replaceChildren(...parts); return true;
+}
 const icon = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = { back: icon("M10 3 5 8l5 5"), small: icon("M3 8h10"), close: icon("M4 4l8 8M12 4l-8 8"), add: icon("M8 3v10M3 8h10"), added: icon("M3 8.5 6.5 12 13 4.5") };
 const SAMPLES = ["Café Luna, ₱250", "Grand opening", "Señor Niño", "SALE 50% off", "Open till late"];
@@ -34,33 +43,39 @@ export function appWindow(host, { fonts, state, act, within }) {
   body.append(top, ruler, list, detail, foot); app.append(bar, body);
   const again = button("button again", "Show Font Finder"); host.replaceChildren(app, again);
 
-  const variable = fonts.find((f) => f.file === "anybody"), inner = () => host.clientWidth - 32;
-  const dress = (e, f) => { const tuned = f === variable && (state.tuned || view === "detail"); e.style.fontFamily = `"${f.name}"`; e.style.fontWeight = tuned ? state.wght : f.weight; e.style.fontStretch = tuned ? `${state.wdth}%` : ""; };
-  const fill = (e, f, s) => { dress(e, f); e.replaceChildren(...Array.from(s, (c) => f.lacks(c) ? el("i") : c)); };
+  let seen = 0; const variable = fonts.find((f) => f.file === "anybody"), room = () => host.clientWidth - 32; let inner = room();
+  new ResizeObserver(() => { const r = room(); if (r !== inner) { inner = r; update(); } }).observe(host);
+  const looks = (f) => { const tuned = f === variable && (state.tuned || view === "detail"); return [tuned ? state.wght : f.weight, tuned ? `${state.wdth}%` : ""]; };
+  // Returns true when the width has to be measured again.
+  const fill = (e, f, s) => { const [weight, stretch] = looks(f), look = `${weight} ${stretch} ${size} ${state.loads}`, moved = e.look !== look; if (moved) { e.look = look; e.style.fontFamily = `"${f.name}"`; e.style.fontWeight = weight; e.style.fontStretch = stretch; } return compose(e, f, s) || moved; };
+  const says = (e, v) => { e.textContent = v.text; e.classList.toggle("bad", !!v.bad); };
   const verdictOn = (f, px, s) => { const none = [...new Set(s)].filter(f.lacks), over = px - width; return { bad: none.length || over > 0, text: [none.length && `${none.join(" ")} missing`, over > 0 ? `${over} px too wide` : `${none.length ? "" : "Fits, "}${px} px`].filter(Boolean).join(", ") }; };
 
   function show(v) { if (view === v) return; view = v; scroller.scrollTop = 0; update(); }
-  function update() {
-    if (!width) { const r = inner(); if (r <= 0) return; width = Math.round(r * .9); if (r < 320) size = 27; }
-    width = Math.min(width, inner()); const s = state.line || "Type your line", detailed = view === "detail";
+  const update = () => together(steps());
+  function* steps() {
+    if (inner <= 0) return; if (!width) { width = Math.round(inner * .9); if (inner < 320) size = 27; }
+    width = Math.min(width, inner); const s = state.line || "Type your line", detailed = view === "detail";
     app.classList.toggle("min", state.small); app.hidden = !state.open; again.hidden = state.open; host.classList.toggle("shut", !state.open);
     small.setAttribute("aria-expanded", !state.small); back.hidden = !detailed; title.textContent = detailed ? "Anybody" : "Font Finder"; list.hidden = detailed; detail.hidden = !detailed;
     if (document.activeElement !== line) line.value = state.line;
-    app.style.setProperty("--size", `${size}px`); app.style.setProperty("--at", `${width}px`); sizer.i.value = size; sizer.o.textContent = `${size} px`; wide.max = inner(); wide.value = width; mark.textContent = width; wide.setAttribute("aria-valuetext", `${width} px`);
+    app.style.setProperty("--size", `${size}px`); app.style.setProperty("--at", `${width}px`); sizer.i.value = size; sizer.o.textContent = `${size} px`; wide.max = inner; wide.value = width; mark.textContent = width; wide.setAttribute("aria-valuetext", `${width} px`);
     if (!state.open || state.small) return;
     if (detailed) {
-      fill(bigA, variable, s); fill(bigB, variable, s); const v = verdictOn(variable, Math.round(bigA.offsetWidth), s); verdict.textContent = v.text; verdict.classList.toggle("bad", !!v.bad);
+      const stale = fill(bigA, variable, s); fill(bigB, variable, s);
       w.i.value = state.wdth; w.o.textContent = Math.round(state.wdth); g.i.value = state.wght; g.o.textContent = state.wght; for (const [b, v] of styles) b.setAttribute("aria-pressed", v === +state.wght);
+      if (stale || !seen) { yield; seen = Math.round(bigA.offsetWidth); yield; } says(verdict, verdictOn(variable, seen, s));
     } else {
-      const has = (f) => ![...s].some(f.lacks), here = fonts.filter((f) => !state.gone.has(f.file)); let shown = 0;
+      const has = (f) => ![...s].some(f.lacks), here = fonts.filter((f) => !state.gone.has(f.file)); const shown = [];
       supports.textContent = `Supports my text ${here.filter(has).length}`; supports.setAttribute("aria-pressed", only); reset.hidden = !(only || query || state.shortOnly); count.textContent = `${here.length} ${here.length === 1 ? "font" : "fonts"}`;
       const order = [...rows].sort((p, q) => state.fresh.indexOf(q.f.file) - state.fresh.indexOf(p.f.file) || p.f.name.localeCompare(q.f.name)); if (order.some((r, i) => ul.children[i] !== r.li)) ul.append(...order.map((r) => r.li));
       for (const r of rows) {
-        const on = !state.gone.has(r.f.file) && r.f.name.toLowerCase().includes(query.trim().toLowerCase()) && (!only || has(r.f)) && (!state.shortOnly || state.short.has(r.f.file)); r.li.hidden = !on; if (!on) continue; shown++;
-        fill(r.a, r.f, s); fill(r.b, r.f, s); const v = verdictOn(r.f, Math.round(r.a.offsetWidth), s); r.says.textContent = v.text; r.says.classList.toggle("bad", !!v.bad); r.li.classList.toggle("new", state.fresh.includes(r.f.file));
-        r.pick.setAttribute("aria-pressed", state.pick === r.f.file); const kept = state.short.has(r.f.file); r.add.innerHTML = kept ? ICONS.added : ICONS.add; r.add.setAttribute("aria-pressed", kept); r.add.title = kept ? "Remove from the shortlist" : "Add to the shortlist";
+        const on = !state.gone.has(r.f.file) && r.f.name.toLowerCase().includes(query.trim().toLowerCase()) && (!only || has(r.f)) && (!state.shortOnly || state.short.has(r.f.file)); r.li.hidden = !on; if (!on) continue; shown.push(r);
+        if (fill(r.a, r.f, s)) r.width = 0; fill(r.b, r.f, s); r.li.classList.toggle("new", state.fresh.includes(r.f.file));
+        r.pick.setAttribute("aria-pressed", state.pick === r.f.file); const kept = state.short.has(r.f.file); if (r.kept !== kept) { r.kept = kept; r.add.innerHTML = kept ? ICONS.added : ICONS.add; r.add.setAttribute("aria-pressed", kept); r.add.title = kept ? "Remove from the shortlist" : "Add to the shortlist"; }
       }
-      empty.hidden = shown > 0; empty.textContent = !here.length ? "No fonts are installed." : state.shortOnly && !state.short.size ? "The shortlist is empty. Press + next to a font." : "No font matches. Press Reset to see them all.";
+      if (shown.some((r) => !r.width)) { yield; for (const r of shown) r.width ||= Math.round(r.a.offsetWidth); yield; } for (const r of shown) says(r.says, verdictOn(r.f, r.width, s));
+      empty.hidden = shown.length > 0; empty.textContent = !here.length ? "No fonts are installed." : state.shortOnly && !state.short.size ? "The shortlist is empty. Press + next to a font." : "No font matches. Press Reset to see them all.";
     }
     foot.textContent = state.short.size ? `${state.short.size} on the shortlist. ${state.shortOnly ? "Show all" : "Show them"}` : "Shortlist is empty"; foot.disabled = !state.short.size && !state.shortOnly;
   }
@@ -84,5 +99,5 @@ export function appWindow(host, { fonts, state, act, within }) {
   bar.addEventListener("pointermove", (e) => { if (grab) move(e.clientX - grab.x, e.clientY - grab.y); });
   for (const n of ["pointerup", "pointercancel"]) bar.addEventListener(n, () => { grab = null; app.classList.remove("held"); });
   title.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key]; if (d && roomy()) { e.preventDefault(); move(x + d[0], y + d[1]); } });
-  return { update, show, reveal, top() { scroller.scrollTop = 0; }, home() { x = y = 0; host.style.translate = ""; } };
+  return { update, steps, show, reveal, top() { scroller.scrollTop = 0; }, home() { x = y = 0; host.style.translate = ""; } };
 }

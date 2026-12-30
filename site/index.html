@@ -14,6 +14,8 @@
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="window.js">
+<link rel="preload" href="fonts.json" as="fetch" crossorigin>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -28,15 +30,15 @@
     <nav aria-label="Page"><a href="#try">Try it</a><a href="#app">What it does</a><a href="https://github.com/lanadenisehuertas/font-finder">GitHub</a></nav>
   </header>
   <div class="stage">
-  <div class="letters" id="letters"><img src="img/letters.webp" width="1254" height="1254" alt="The letter a three times: once in chrome, once in moss green fur and once as a plum foil balloon." fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
+  <div class="letters" id="letters"><img src="img/letters-960.webp" srcset="img/letters-640.webp 640w, img/letters-960.webp 960w, img/letters.webp 1254w" sizes="(max-width: 760px) 70vw, min(28vw, 516px)" width="1254" height="1254" alt="The letter a three times: once in chrome, once in moss green fur and once as a plum foil balloon."><canvas aria-hidden="true"></canvas></div>
   <p class="nudge">This window works. Type in it or pick a font. <span>You can drag it around too.</span></p>
-  <div class="shot" id="opening"><img src="img/list.png" width="380" height="760" alt="The Font Finder window: the line Café Luna, from ₱250 is typed once at the top, and listed below it in one font after another." fetchpriority="high"></div>
+  <div class="shot" id="opening"><img src="img/list.webp" width="380" height="760" alt="The Font Finder window: the line Café Luna, from ₱250 is typed once at the top, and listed below it in one font after another." fetchpriority="high"></div>
   </div>
   <div class="pitch">
     <h1><span class="lead">See your text<br>in all your</span> <span class="cast"><span id="cast" class="slant">fonts.</span></span></h1>
     <div class="dim"><span>Shown in <span id="cast-name">Gloock</span></span><button type="button" id="next">Next font</button></div>
     <p>Font Finder is a free Windows app. Type a line once and it shows that line in all the fonts installed on your PC. The ones that are too wide or missing a character are marked.</p>
-    <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><span>No account. Your fonts and text stay on your PC.</span></p>
+    <p class="go"><button type="button" class="button send">Send the link to your PC</button><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><span>No account. Your fonts and text stay on your PC.</span></p>
   </div>
 </section>
 
@@ -54,7 +56,7 @@
   </section>
 
   <section class="desk" id="app" aria-label="In the app">
-    <div class="rail"><div class="pin"><div class="palette" id="palette"><img src="img/list.png" width="380" height="760" alt="Font Finder listing 18 font families, each showing the same line." loading="lazy"></div></div></div>
+    <div class="rail"><div class="pin"><div class="palette" id="palette"><img src="img/list.webp" width="380" height="760" alt="Font Finder listing 18 font families, each showing the same line." loading="lazy"></div></div></div>
     <div class="rows">
       <article data-view="list">
         <div class="say cool">
@@ -99,7 +101,7 @@
 <footer>
   <div class="end">
     <h2>Try it on your own fonts.</h2>
-    <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
+    <p class="go"><button type="button" class="button send">Send the link to your PC</button><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
   </div>
   <p class="finale" id="finale" aria-hidden="true"><span>Café Luna, ₱250</span></p>
   <p class="dim" aria-hidden="true"><i></i><span id="finale-name">Your line in Anybody</span></p>

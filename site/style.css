@@ -1,4 +1,4 @@
-@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 400 800; font-display: swap }
 @font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap }
 @font-face { font-family: Gloock; src: url(fonts/gloock.woff2) format("woff2"); font-display: swap }
 @font-face { font-family: "Martian Mono"; src: url(fonts/martianmono.woff2) format("woff2"); font-display: swap }
@@ -57,6 +57,13 @@ nav a:hover { text-decoration: underline; text-decoration-thickness: 2px }
 .pitch p { font-size: 20px; line-height: 1.45; max-width: min(29em, 100vw - var(--edge) * 2 - var(--art)) }
 .pitch .go { margin-top: 22px; font-size: 17px; line-height: 1.35 } .pitch .go span { flex: 1 1 11em; max-width: 14em }
 
+/* A phone can't run the app, so there the main button sends the link and the download is a plain link. */
+.send { display: none; border: 0; font: 600 18px/1.5 Archivo, sans-serif; cursor: pointer }
+@media (pointer: coarse) and (scripting: enabled) {
+  .send { display: inline-flex }
+  .send + .button { min-height: 44px; padding: 0; border-radius: 0; background: none; color: inherit; font-weight: 400; text-decoration: underline } .send + .button svg { display: none }
+}
+
 /* Colour blocks. Each one sets its own ground and lettering. */
 .ink { --on: var(--paper); background: var(--ink) }
 .hot { --on: #1f1812; background: var(--hot) }
@@ -95,6 +102,8 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .word i { display: inline-block; width: .52em; height: .66em; margin: 0 .05em; border: max(2px, .035em) dashed var(--on) }
 .stop { position: absolute; top: 0; bottom: 0; left: calc(28px + var(--at) - 22px); width: 44px; cursor: ew-resize; touch-action: pan-y; background: repeating-linear-gradient(var(--on) 0 7px, transparent 7px 12px) center / 2px 100% no-repeat }
 .stop::after { content: ""; position: absolute; left: 50%; bottom: 24px; width: 14px; height: 30px; margin-left: -7px; border-radius: 7px; background: var(--on) }
+/* Room for the tiles while the script loads, so nothing under them moves. */
+@media (scripting: enabled) { :root:not(.live) #wall { min-height: 100svh } }
 .none { padding: 48px var(--edge); font-size: 22px }
 .note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px 48px; padding: 30px var(--edge) }
 .note output { font-size: 17px; color: var(--mark) }
@@ -201,7 +210,7 @@ footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; m
   form { grid-template-columns: 1fr 1fr } .cell.text { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--hair) } .cell.switch { grid-column: 1 / -1; border-top: 1px solid var(--hair); min-height: 64px }
   .cell:nth-child(2) { padding-left: var(--edge) } .cell:nth-child(3) { padding-right: var(--edge); border-right: 0 } .cell.switch { padding-left: var(--edge); justify-content: flex-start }
   #wall { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .pin { align-items: flex-end; padding-bottom: 18px } .desk { --tall: 56svh }
+  .pin { align-items: flex-end; padding-bottom: 18px } .desk { --tall: max(56svh, 360px) }
   article { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 92svh; height: auto }
   article > div { justify-content: flex-start; padding: 44px var(--edge) 32px }
   article > :is(.say, .see) { padding: 44px var(--edge) 32px }
@@ -211,16 +220,32 @@ footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; m
   .see .hint { margin-top: 12px } .squeeze { max-width: 58svh } .squeeze span { font-size: min(40vw, 31svh) } .company { grid-template-columns: repeat(4, 1fr); font-size: min(20vw, 7.6svh) }
   .strip { grid-template-columns: minmax(0, 1fr) } .strip > div { padding: 24px var(--edge) 28px !important } h3 { margin-bottom: 12px }
 }
+/* A phone on its side: the window stands next to the blocks instead of over them. */
+@media (max-width: 1180px) and (max-height: 500px) {
+  .desk { grid-template-columns: minmax(0, 1fr) 340px; --tall: calc(100svh - 24px) } .desk > .rows { grid-area: 1 / 1 } .desk > .rail { grid-area: 1 / 2; background: var(--ink) }
+  #wall li { min-height: 0 } article h2 { font-size: 44px }
+  .pin { align-items: center; padding: 0 } .palette { width: 300px } article { grid-template-rows: auto auto; min-height: 0 } article > .see { min-height: 70svh }
+}
 @media (max-width: 760px) {
   header { min-height: 72px } .brand { font-size: 22px; gap: 10px } .brand svg { width: 38px; height: 29px }
   nav { gap: 0; margin-right: -10px } nav a { padding: 12px 10px; font-size: 16px } nav a:nth-child(2) { display: none }
   .hero { padding-bottom: 0; display: flex; flex-direction: column }
   .pitch { width: auto; padding-top: 12px }
   .lead { font-size: 13vw } .cast { font-size: 29vw } .dim { margin-bottom: 14px }
-  .pitch p { font-size: 18px; max-width: none }
-  .stage { position: relative; order: 3; right: auto; bottom: auto; top: auto; width: auto; margin-top: 32px }
+  .pitch p { font-size: 18px; max-width: none } .pitch .go { gap: 4px 24px } .pitch .go .button { margin-bottom: 4px }
+  .stage { position: relative; order: 3; right: auto; bottom: auto; top: auto; width: auto; margin-top: 24px }
   .shot { position: relative; width: 100%; max-width: 380px; height: 540px; margin: 0 auto } .letters { position: relative; width: 78%; margin: 12px auto 0; left: auto } .stage { display: flex; flex-direction: column } .letters { order: 2 } .nudge span { display: none } .nudge { display: block; position: static; width: auto; margin-bottom: 14px }
   .cell { padding: 10px 20px; min-height: 84px } .more { display: none } #words { font-size: 28px }
   #wall { grid-template-columns: minmax(0, 1fr) } #wall li { min-height: 0; padding: 18px 20px 14px; gap: 8px } .stop { left: calc(20px + var(--at) - 22px) }
 }
-@media (pointer: coarse) { .app button { min-height: 40px } .app .tool { width: 40px } }
+/* Small windows spend their height on the list. */
+@media (max-width: 760px), (max-width: 1180px) and (max-height: 500px) { .app .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 4px } .top .between { display: contents } .top .between label { display: none } .top .between button { order: 1; margin-right: -10px } .top .slide { order: 2; grid-column: 1 / -1 } }
+@media (max-width: 1180px) { #palette :is(.top .slide, .list .chips) { display: none } #palette .top { padding-bottom: 8px } #palette .list > .between { padding-bottom: 10px } }
+@media (max-width: 760px) { .palette { width: min(380px, 100vw - var(--edge) * 2) } }
+/* Fingers need more room, and iPhones zoom in on any field with text under 16px. */
+@media (pointer: coarse) {
+  .app button { min-height: 40px } .app .tool { width: 40px } .app input:not([type=range]) { height: 40px; font-size: 16px } .slide input[type=range] { height: 40px }
+  .ruler { height: 40px } .ruler output { line-height: 39px } .app .ruler input[type=range] { height: 39px } .app .ruler input::-webkit-slider-thumb { height: 39px } .app .ruler input::-moz-range-thumb { height: 39px }
+  .brand, .name, .go > a { min-height: 44px } .go > a { display: inline-flex; align-items: center }
+  .app .tune { min-height: 36px } .company button:hover { transform: none }
+}
