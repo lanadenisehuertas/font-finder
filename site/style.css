@@ -36,9 +36,10 @@ header { position: relative; z-index: 2; display: flex; align-items: center; jus
 nav { display: flex; gap: 6px; margin-right: -14px }
 nav a { padding: 12px 14px; text-decoration: none }
 nav a:hover { text-decoration: underline; text-decoration-thickness: 2px }
-/* The real app window, with the letters standing behind it */
-.stage { position: absolute; right: var(--edge); bottom: 0; top: 96px; width: var(--art) }
-.shot { position: absolute; right: 0; top: 0; width: min(50%, 380px); height: auto; border-radius: 10px; box-shadow: 0 2px 6px #0003, 0 24px 60px #0006 }
+/* The app window, with the letters standing behind it */
+.stage { z-index: 3; pointer-events: none; position: absolute; right: var(--edge); bottom: 0; top: 96px; width: var(--art) }
+.stage > * { pointer-events: auto }
+.shot { z-index: 1; position: absolute; right: 0; top: 0; width: clamp(290px, 50%, 380px); height: min(100% - 28px, 760px) }
 .letters { position: absolute; left: 0; bottom: 0; width: 60%; aspect-ratio: 1; touch-action: pan-y }
 .letters img, .letters canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .letters.on img { opacity: 0 }
@@ -84,8 +85,9 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 #wall { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
 #wall li { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: max(236px, calc(var(--px) * 1.5 + 130px)); padding: 18px 28px 24px; overflow: clip }
 #wall li[hidden] { display: none }
-#wall b { display: block; font-size: 24px; font-weight: 720; letter-spacing: -.03em; line-height: 1.2 }
+.name { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font-family: inherit; font-size: 24px; font-weight: 720; letter-spacing: -.03em; line-height: 1.2 }
 #wall small { display: block; font: 500 14px/1.6 var(--mono) }
+.name:hover, .name[aria-pressed=true] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em }
 .word { position: relative; font-size: var(--px); line-height: 1.3; white-space: nowrap }
 .word span { position: relative; display: inline-block; clip-path: polygon(-1em -50%, var(--at) -50%, var(--at) 150%, -1em 150%) }
 /* What crosses the line is drawn hollow, which reads on every colour. */
@@ -102,10 +104,54 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .desk > * { grid-area: 1 / 1 }
 .rail { z-index: 3; pointer-events: none }
 .pin { position: sticky; top: 0; height: 100svh; display: flex; align-items: center; justify-content: center }
-.palette { position: relative; height: var(--tall); aspect-ratio: 1 / 2; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px #0003, 0 30px 70px #0007 }
-.palette > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
-.palette video { visibility: hidden }
-.palette.film video { visibility: visible }
+.palette { position: relative; pointer-events: auto; height: var(--tall); width: max(290px, var(--tall) / 2) }
+:is(.shot, .palette) > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 10px }
+:is(.shot, .palette).shut { pointer-events: none } .again { pointer-events: auto; position: absolute; inset: 0 0 auto; margin: 40% auto 0; width: max-content; box-shadow: 0 0 0 2px var(--paper) }
+
+.nudge { display: none; position: absolute; left: 4%; top: 6px; width: min(41%, 13em); font-size: 18px; line-height: 1.35; color: var(--mark) } @media (min-width: 1181px) { .nudge { display: block } }
+:root:not(.live) .nudge { visibility: hidden }
+
+/* The app window itself */
+.app { --line: #3a3a3a; --dim: #b4b4b4; --bad: #ff8a78; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 10px; background: #1b1b1b; color: #f3f3f3; font: 400 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; box-shadow: 0 0 0 1px var(--line), 0 2px 6px #0003, 0 24px 60px #0006; transition: box-shadow 160ms var(--out) }
+.app.held { box-shadow: 0 0 0 1px var(--line), 0 40px 90px #0009 }
+.app.min { height: auto } .app.min .body { display: none }
+.app [hidden], .app[hidden], .again[hidden] { display: none }
+.app :focus-visible { outline: 2px solid #fff; outline-offset: -2px }
+.app button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer }
+.app button:hover:not(:disabled) { background: #343434 }
+.app svg { display: block; width: 16px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5 }
+.app .tool { flex: none; width: 36px; padding: 0 }
+.bar { display: flex; align-items: center; gap: 2px; padding: 5px 6px; user-select: none; touch-action: pan-y }
+.app .grip { flex: 1; padding: 0 10px; text-align: left; font-weight: 600 }
+.app .grip:hover { background: none }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.top { padding: 0 16px 4px } .between { display: flex; align-items: center; justify-content: space-between; gap: 10px } .top .between { margin-right: -10px } .between label, .count { color: var(--dim); white-space: nowrap }
+.app input:not([type=range]) { width: 100%; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: #2b2b2b; color: inherit; font: inherit }
+.app .line { font-size: 16px } .app ::placeholder { color: var(--dim); opacity: 1 } .app input:not([type=range]):hover { border-color: #5a5a5a }
+.slide { display: flex; align-items: center; gap: 12px } .slide span { flex: none; min-width: 3.4em; color: var(--dim) } .app output { flex: none; min-width: 3.2em; text-align: right; font: inherit; color: inherit }
+.slide input[type=range] { flex: 1; min-width: 0; height: 32px; background: linear-gradient(#8a8a8a, #8a8a8a) center / 100% 1px no-repeat }
+.app input[type=range]::-webkit-slider-thumb { width: 9px; height: 18px; border-radius: 0; background: #fff } .app input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border-radius: 0; background: #fff }
+.ruler { position: relative; flex: none; height: 30px; padding: 0 16px; border: solid var(--line); border-width: 1px 0; background: repeating-linear-gradient(90deg, #8a8a8a 0 1px, transparent 1px 10px) 16px 100% / 100% 6px no-repeat }
+.ruler output { position: absolute; z-index: 1; top: 0; left: calc(16px + var(--at) - 38px); width: 38px; min-width: 0; line-height: 29px; text-align: center; font-size: 13px; background: #f3f3f3; color: #1b1b1b; pointer-events: none }
+.app .ruler input[type=range] { position: absolute; inset: 0 auto auto; left: -22px; width: calc(100% + 6px); height: 29px; background: none; cursor: ew-resize; opacity: 0 }
+.app .ruler input::-webkit-slider-thumb { width: 38px; height: 29px } .app .ruler input::-moz-range-thumb { width: 38px; height: 29px }
+.ruler:focus-within output { outline: 2px solid #fff; outline-offset: 2px }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column } .list > .between { padding: 10px 16px 0 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 10px } .app .chip { background: #2f2f2f } .app .chip[aria-pressed=true] { background: #f3f3f3; color: #1b1b1b }
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; border-top: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: #6a6a6a transparent }
+.scroll ul { margin: 0; padding: 0; list-style: none } .scroll li { position: relative; border-bottom: 1px solid var(--line) }
+.app .row { display: block; width: 100%; padding: 9px 0 9px 16px; border-radius: 0; text-align: left; overflow: hidden } .app .row:hover { background: #262626 !important }
+.app .row[aria-pressed=true] { background: #2b2b2b; box-shadow: inset 3px 0 #fff }
+.row b { font-weight: 600 } .new .row b::after { content: "New"; margin-left: 8px; padding: 1px 7px; border-radius: 7px; background: var(--tint); color: #1b1b1b; font-size: 12px }
+.app small, .verdict { display: block; font-size: 13px; color: var(--dim) } .app .bad { color: var(--bad) }
+.app .add { position: absolute; top: 4px; right: 8px } .app .tune { position: absolute; right: 12px; bottom: 5px; min-height: 28px; background: #343434 }
+.sample { position: relative; display: block; margin: 2px 0; font-size: var(--size); line-height: 1.4; white-space: nowrap; overflow: hidden }
+.sample::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: #8a8a8a }
+.sample span { position: relative; display: inline-block; clip-path: polygon(-1em -50%, var(--at) -50%, var(--at) 150%, -1em 150%) }
+.sample span + span { position: absolute; left: 0; color: var(--bad); clip-path: polygon(var(--at) -50%, 9999px -50%, 9999px 150%, var(--at) 150%) }
+:is(.sample, #sign-text) i { display: inline-block; width: .52em; height: .66em; margin: 0 .05em; border: max(1px, .035em) dashed }
+.empty { padding: 24px 16px; font-size: 14px } .app .foot { flex: none; min-height: 42px; padding: 0 16px; border-top: 1px solid var(--line); border-radius: 0; text-align: left } .foot:disabled { cursor: default }
+.detail { overflow: hidden auto } .detail > * { margin-left: 16px } .detail .big { margin-top: 8px } .detail .verdict { margin-bottom: 8px } .detail .slide { margin-right: 16px } .detail .chips { padding: 8px 16px 4px 0 } .detail > button { align-self: flex-start; margin-left: 6px }
 article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: 100svh; min-height: 560px }
 article > div { display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: clip; --clear: calc(var(--tall) / 4 + clamp(28px, 3vw, 56px)) }
 article > .say { padding: 0 var(--clear) 0 var(--edge) }
@@ -114,17 +160,20 @@ article > .see { padding: 0 var(--edge) 0 var(--clear) }
 article h2 { font-size: clamp(44px, 5vw, 92px) }
 article h2 em { font-style: normal; font-family: Gloock; font-weight: 400; letter-spacing: -.02em; display: inline-block; transform: skewX(-12deg); transform-origin: 0 100%; color: var(--tint) }
 article p { margin-top: 24px; font-size: clamp(18px, 1.4vw, 23px); line-height: 1.45 }
-.keys { display: flex; gap: 8px }
+.app + *, article .hint { font-size: 17px } article .hint { margin-top: 14px; max-width: 24em } .see .hint { margin-top: 28px } .hint output { font-size: 17px }
+.keys { align-self: flex-start; display: flex; gap: 8px; margin-top: 24px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer } .keys:hover kbd { background: var(--on); color: var(--cool) } .keys:active { transform: translateY(2px) }
 kbd { padding: 9px 14px; border: 2px solid; border-radius: 10px; font: 600 17px Archivo, sans-serif }
-.sel { position: relative; display: inline-block; font: 400 clamp(50px, 6.2vw, 116px)/1.05 Gloock; color: var(--mark); outline: 2px solid var(--mark); outline-offset: 8px; white-space: nowrap }
-.sel::before, .sel::after { content: ""; position: absolute; width: 11px; height: 11px; background: #fff; border: 2px solid var(--mark); top: -15px; left: -15px; box-shadow: 0 calc(1.05em + 17px) 0 -2px #fff, 0 calc(1.05em + 17px) 0 0 var(--mark) }
-.sel::after { left: auto; right: -15px }
+.sign { width: 100% }
+.sel { position: relative; display: inline-block; outline: 2px solid var(--mark); outline-offset: 8px; color: var(--mark); line-height: 1.15; white-space: nowrap; vertical-align: top }
+#sign-text { display: inline-block } .sel::before { content: ""; position: absolute; inset: -14px; background: conic-gradient(var(--mark) 0 0) 0 0 / 12px 12px no-repeat, conic-gradient(var(--mark) 0 0) 100% 0 / 12px 12px no-repeat, conic-gradient(var(--mark) 0 0) 0 100% / 12px 12px no-repeat; pointer-events: none }
+.grab { position: absolute; right: -30px; bottom: -30px; width: 44px; height: 44px; cursor: nwse-resize; touch-action: none } .grab::after { content: ""; position: absolute; inset: 11px; border: 2px solid var(--mark); border-radius: 50%; background: var(--paper) } .grab:hover::after { background: var(--mark) }
 .poster small { display: block; margin-top: 34px; font: 500 clamp(18px, 1.7vw, 28px)/1.35 Archivo, sans-serif }
-.squeeze { border-right: 3px dashed }
-.squeeze span { display: inline-block; font: 800 min(21vw, 60svh)/1.1 Anybody; letter-spacing: -.02em; white-space: nowrap; color: inherit }
+.squeeze { border-right: 3px dashed; white-space: nowrap }
+.squeeze span { display: inline-block; font: 800 min(21vw, 60svh)/1.1 Anybody; letter-spacing: -.02em; white-space: nowrap; color: inherit; cursor: ew-resize; touch-action: pan-y; user-select: none }
 .company { display: grid; grid-template-columns: repeat(3, 1fr); align-items: baseline; font-size: min(11vw, 22svh); line-height: 1.02 }
-.company span { text-align: center }
-.company span:nth-child(5n + 2) { color: var(--tint) }
+.company button { padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font-size: inherit; line-height: inherit; cursor: pointer; transition: transform 160ms var(--out) }
+.company button:nth-child(5n + 2) { color: var(--tint) } .company button:hover { transform: translateY(-4px) } .company button:active { transform: scale(.94) }
+.company button[aria-pressed=false] { color: transparent; -webkit-text-stroke: 2px var(--on) }
 
 /* Details: the swatch strip again, this time holding the small print */
 .facts { padding: clamp(72px, 8vw, 128px) 0 }
@@ -143,10 +192,6 @@ footer { padding: clamp(56px, 6vw, 96px) var(--edge) 0; background: var(--soft) 
 footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; margin: 0 }
 .fine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 48px; max-width: none; margin-top: clamp(28px, 4vw, 56px); padding: 22px 0 28px; border-top: 1px solid var(--hair); font-size: 16px }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-  }
-}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 
 @media (min-width: 761px) and (max-height: 760px) {
@@ -163,7 +208,7 @@ footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; m
   /* Stacked, the text would scroll behind the window, so it passes over it and only the pictures go under. */
   article > .say { position: relative; z-index: 4 }
   article h2 { font-size: clamp(40px, 9vw, 80px) } article p { font-size: 19px }
-  .sel { font-size: min(17vw, 15svh) } .squeeze { max-width: 58svh } .squeeze span { font-size: min(40vw, 31svh) } .company { grid-template-columns: repeat(4, 1fr); font-size: min(22vw, 9svh) }
+  .see .hint { margin-top: 12px } .squeeze { max-width: 58svh } .squeeze span { font-size: min(40vw, 31svh) } .company { grid-template-columns: repeat(4, 1fr); font-size: min(20vw, 7.6svh) }
   .strip { grid-template-columns: minmax(0, 1fr) } .strip > div { padding: 24px var(--edge) 28px !important } h3 { margin-bottom: 12px }
 }
 @media (max-width: 760px) {
@@ -173,8 +218,9 @@ footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; m
   .pitch { width: auto; padding-top: 12px }
   .lead { font-size: 13vw } .cast { font-size: 29vw } .dim { margin-bottom: 14px }
   .pitch p { font-size: 18px; max-width: none }
-  .stage { position: relative; order: 3; right: auto; bottom: auto; top: auto; width: auto; height: min(112vw, 440px); margin-top: 32px }
-  .shot { width: min(66%, 300px) } .letters { width: 74%; left: -8% }
+  .stage { position: relative; order: 3; right: auto; bottom: auto; top: auto; width: auto; margin-top: 32px }
+  .shot { position: relative; width: 100%; max-width: 380px; height: 540px; margin: 0 auto } .letters { position: relative; width: 78%; margin: 12px auto 0; left: auto } .stage { display: flex; flex-direction: column } .letters { order: 2 } .nudge span { display: none } .nudge { display: block; position: static; width: auto; margin-bottom: 14px }
   .cell { padding: 10px 20px; min-height: 84px } .more { display: none } #words { font-size: 28px }
   #wall { grid-template-columns: minmax(0, 1fr) } #wall li { min-height: 0; padding: 18px 20px 14px; gap: 8px } .stop { left: calc(20px + var(--at) - 22px) }
 }
+@media (pointer: coarse) { .app button { min-height: 40px } .app .tool { width: 40px } }

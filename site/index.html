@@ -29,7 +29,8 @@
   </header>
   <div class="stage">
   <div class="letters" id="letters"><img src="img/letters.webp" width="1254" height="1254" alt="The letter a three times: once in chrome, once in moss green fur and once as a plum foil balloon." fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
-  <img class="shot" src="img/list.png" width="380" height="760" alt="The Font Finder window: the line Café Luna, from ₱250 is typed once at the top, and listed below it in one font after another." fetchpriority="high">
+  <p class="nudge">This window works. Type in it or pick a font. <span>You can drag it around too.</span></p>
+  <div class="shot" id="opening"><img src="img/list.png" width="380" height="760" alt="The Font Finder window: the line Café Luna, from ₱250 is typed once at the top, and listed below it in one font after another." fetchpriority="high"></div>
   </div>
   <div class="pitch">
     <h1><span class="lead">See your text<br>in all your</span> <span class="cast"><span id="cast" class="slant">fonts.</span></span></h1>
@@ -49,36 +50,36 @@
     </form>
     <ol id="wall"></ol>
     <p class="none" id="none" hidden>None of these are that narrow. Make the width bigger or shorten the text.</p>
-    <div class="note"><output id="tally" for="words size fits width"></output><p>A web page can’t see the fonts on your PC, so this one brings 12 open source fonts. The app shows you your own.</p></div>
+    <div class="note"><output id="tally" for="words size fits width"></output><p>A web page can’t see the fonts on your PC, so this one brings 12 open source fonts. The app shows you your own. Click a font’s name to use it on the whole page.</p></div>
   </section>
 
   <section class="desk" id="app" aria-label="In the app">
-    <div class="rail"><div class="pin"><div class="palette" id="palette">
-      <img src="img/list.png" width="380" height="760" alt="Font Finder listing 18 font families, each showing the line Café Luna, from ₱250. Bowlby One is marked as 73 pixels too wide and missing the ₱ sign.">
-      <video id="film" width="380" height="760" muted playsinline aria-label="A variable font opened in Font Finder. The width slider moves and the line of text narrows until it fits."></video>
-    </div></div></div>
+    <div class="rail"><div class="pin"><div class="palette" id="palette"><img src="img/list.png" width="380" height="760" alt="Font Finder listing 18 font families, each showing the same line." loading="lazy"></div></div></div>
     <div class="rows">
       <article data-view="list">
         <div class="say cool">
           <h2>Floats over your <em>design app.</em></h2>
           <p>It’s a small window that stays on top while you work. Show or hide it with a shortcut. Your cursor stays where you were typing.</p>
-          <p class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></p>
+          <button type="button" class="keys" id="keys" aria-label="Show or hide the window. Shortcut: Control, Alt, Shift and F."><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></button>
+          <p class="hint">Press the keys, or click them. Click a font in the window to change the sign, and drag the sign’s corner to resize it.</p>
         </div>
-        <div class="see soft poster" aria-hidden="true"><div><span class="sel">Café Luna</span><small>Open till late<br>Breakfast from ₱250</small></div></div>
+        <div class="see soft poster"><div class="sign" id="sign"><span class="sel"><span id="sign-text">Café Luna, ₱250</span><span class="grab" id="grab" role="slider" tabindex="0" aria-label="Size of the text on the sign" aria-valuemin="40" aria-valuemax="100" aria-valuenow="100"></span></span><small>Open till late<br>Breakfast all day</small></div></div>
       </article>
-      <article class="flip" data-view="film">
+      <article class="flip" data-view="detail">
         <div class="say paper">
           <h2>Make a wide font fit.</h2>
           <p>Some fonts can get narrower or bolder. Those get sliders, so you can squeeze a line until it fits. Save the settings to a project as “Headline” or “Price”, along with the size and spacing.</p>
+          <p class="hint">Drag the price, or use the sliders in the window.</p>
         </div>
-        <div class="see hot" aria-hidden="true"><div class="squeeze" id="squeeze"><span id="squeezed">₱250</span></div></div>
+        <div class="see hot"><div class="squeeze" id="squeeze"><span id="squeezed" role="slider" tabindex="0" aria-label="Width of the letters" aria-valuemin="50" aria-valuemax="150" aria-valuenow="150">₱250</span></div><p class="hint"><output id="squeeze-says"></output></p></div>
       </article>
       <article data-view="list">
         <div class="say ink">
           <h2>New fonts show up on their own.</h2>
           <p>Install a font and it joins the list. Download a ZIP of fonts and the app offers to unpack it. You can delete fonts here too: you see which files will go, and they end up in the Recycle Bin.</p>
+          <p class="hint">Click a letter to remove that font, and again to install it. Watch the list.</p>
         </div>
-        <div class="see cool" aria-hidden="true"><div class="company" id="company"></div></div>
+        <div class="see cool"><div class="company" id="company"></div></div>
       </article>
     </div>
   </section>
