@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Font Finder: see your own words in every font on your PC</title>
-<meta name="description" content="A free Windows app that uses the fonts already on your PC. Type a line and see it in each one, with the fonts that are too wide or missing a character marked.">
+<title>Font Finder: see your text in all your fonts</title>
+<meta name="description" content="A free Windows app. Type a line once and see it in all the fonts installed on your PC, with the ones that are too wide or missing a character marked.">
 <meta name="theme-color" content="#ddd4d0">
 <meta property="og:title" content="Font Finder">
-<meta property="og:description" content="See your own words in the fonts already on your PC. Free and open source, for Windows.">
+<meta property="og:description" content="Type a line once and see it in all the fonts installed on your PC. Free, for Windows.">
 <link rel="canonical" href="https://font-finder-tan.vercel.app/">
 <meta property="og:image" content="https://font-finder-tan.vercel.app/img/card.jpg">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -25,21 +25,24 @@
 <section class="hero soft">
   <header>
     <a class="brand" href="#main"><svg aria-hidden="true"><use href="#ff"/></svg>Font Finder</a>
-    <nav aria-label="Page"><a href="#try">Try it</a><a href="#app">In the app</a><a href="https://github.com/lanadenisehuertas/font-finder">GitHub</a></nav>
+    <nav aria-label="Page"><a href="#try">Try it</a><a href="#app">What it does</a><a href="https://github.com/lanadenisehuertas/font-finder">GitHub</a></nav>
   </header>
-  <div class="letters" id="letters"><img src="img/letters.webp" width="1254" height="1254" alt="The letter a three times: once in chrome, once in red fur and once as a blue foil balloon." fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
+  <div class="stage">
+  <div class="letters" id="letters"><img src="img/letters.webp" width="1254" height="1254" alt="The letter a three times: once in chrome, once in moss green fur and once as a plum foil balloon." fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
+  <img class="shot" src="img/list.png" width="380" height="760" alt="The Font Finder window: the line Café Luna, from ₱250 is typed once at the top, and listed below it in one font after another." fetchpriority="high">
+  </div>
   <div class="pitch">
-    <h1><span class="lead">Audition your</span> <span class="cast"><span id="cast" class="slant">fonts.</span></span></h1>
-    <div class="dim"><i id="dim" aria-hidden="true"></i><span id="cast-name">Gloock</span><button type="button" id="next">Next font</button></div>
-    <p>Font Finder is a free Windows app for the fonts already on your PC. Type a line and see it in every one of them, with the ones that are too wide or missing a character marked.</p>
-    <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><span>Your fonts and your text stay on your PC.</span></p>
+    <h1><span class="lead">See your text<br>in all your</span> <span class="cast"><span id="cast" class="slant">fonts.</span></span></h1>
+    <div class="dim"><span>Shown in <span id="cast-name">Gloock</span></span><button type="button" id="next">Next font</button></div>
+    <p>Font Finder is a free Windows app. Type a line once and it shows that line in all the fonts installed on your PC. The ones that are too wide or missing a character are marked.</p>
+    <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><span>No account. Your fonts and text stay on your PC.</span></p>
   </div>
 </section>
 
 <main id="main">
   <section class="try" id="try" aria-labelledby="try-h">
     <form id="form">
-      <div class="cell text"><h2 id="try-h"><label for="words">Try your own line</label></h2><input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café Luna, ₱250"></div>
+      <div class="cell text"><h2 id="try-h"><label for="words">Try it: type your own line</label></h2><input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café Luna, ₱250"></div>
       <div class="cell"><label for="size">Size <output id="size-n" for="size">56 px</output></label><input id="size" type="range" min="20" max="110" value="56"></div>
       <div class="cell"><label for="width"><span>Width<span class="more"> you have</span></span> <output id="width-n" for="width">380 px</output></label><input id="width" type="range" min="80" max="424" value="380"></div>
       <label class="cell switch"><input type="checkbox" id="fits"><span>Hide what doesn’t fit</span></label>
@@ -57,22 +60,22 @@
     <div class="rows">
       <article data-view="list">
         <div class="say cool">
-          <h2>Stay on your <em>canvas.</em></h2>
-          <p>Font Finder is a small window that floats on top of your design app. Show or hide it with a shortcut. Your cursor stays where you were typing.</p>
+          <h2>Floats over your <em>design app.</em></h2>
+          <p>It’s a small window that stays on top while you work. Show or hide it with a shortcut. Your cursor stays where you were typing.</p>
           <p class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></p>
         </div>
         <div class="see soft poster" aria-hidden="true"><div><span class="sel">Café Luna</span><small>Open till late<br>Breakfast from ₱250</small></div></div>
       </article>
       <article class="flip" data-view="film">
         <div class="say paper">
-          <h2>Squeeze it until it fits.</h2>
-          <p>Variable fonts get their own sliders. Save the settings to a project as “Headline” or “Price”, along with the size and spacing.</p>
+          <h2>Make a wide font fit.</h2>
+          <p>Some fonts can get narrower or bolder. Those get sliders, so you can squeeze a line until it fits. Save the settings to a project as “Headline” or “Price”, along with the size and spacing.</p>
         </div>
         <div class="see hot" aria-hidden="true"><div class="squeeze" id="squeeze"><span id="squeezed">₱250</span></div></div>
       </article>
       <article data-view="list">
         <div class="say ink">
-          <h2>New fonts turn up by themselves.</h2>
+          <h2>New fonts show up on their own.</h2>
           <p>Install a font and it joins the list. Download a ZIP of fonts and the app offers to unpack it. You can delete fonts here too: you see which files will go, and they end up in the Recycle Bin.</p>
         </div>
         <div class="see cool" aria-hidden="true"><div class="company" id="company"></div></div>

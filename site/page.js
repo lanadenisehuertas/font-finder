@@ -14,7 +14,7 @@ let at = 0, taken = false;
 function wear(f) {
   dress(cast, f); cast.classList.toggle("slant", f.file === "gloock"); cast.style.fontSize = "";
   const room = cast.parentElement.clientWidth * (innerWidth > 760 ? .92 : 1), w = cast.offsetWidth, k = Math.min(1, room / w); if (k < 1) cast.style.fontSize = `${k}em`;
-  const px = cast.offsetWidth; $("dim").style.width = `${px}px`; $("cast-name").textContent = `${f.name}, ${px} px`;
+  $("cast-name").textContent = f.name;
 }
 async function show(i) { at = (i + order.length) % order.length; const f = order[at], mine = at; await document.fonts.load(`${f.weight} 40px "${f.name}"`, "fonts.").catch(() => {}); if (mine === at) wear(f); }
 $("next").addEventListener("click", () => { taken = true; show(at + 1); });

@@ -29,20 +29,23 @@ p { max-width: 34em; text-wrap: pretty }
 .go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; max-width: none }
 
 /* Opening */
-.hero { --art: min(46vw, 860px, 66svh); position: relative; padding: 0 var(--edge) clamp(28px, 3.4svh, 48px); overflow: clip }
+.hero { --art: min(47vw, 860px, 88svh); position: relative; padding: 0 var(--edge) clamp(28px, 3.4svh, 48px); overflow: clip }
 header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; min-height: 84px }
 .brand { display: flex; align-items: center; gap: 14px; font-weight: 720; font-size: 26px; letter-spacing: -.04em; text-decoration: none }
 .brand svg { width: 46px; height: 35px; fill: var(--mark) }
 nav { display: flex; gap: 6px; margin-right: -14px }
 nav a { padding: 12px 14px; text-decoration: none }
 nav a:hover { text-decoration: underline; text-decoration-thickness: 2px }
-.letters { position: absolute; right: calc(var(--edge) - 20px); bottom: 0; width: var(--art); aspect-ratio: 1; touch-action: pan-y }
+/* The real app window, with the letters standing behind it */
+.stage { position: absolute; right: var(--edge); bottom: 0; top: 96px; width: var(--art) }
+.shot { position: absolute; right: 0; top: 0; width: min(50%, 380px); height: auto; border-radius: 10px; box-shadow: 0 2px 6px #0003, 0 24px 60px #0006 }
+.letters { position: absolute; left: 0; bottom: 0; width: 60%; aspect-ratio: 1; touch-action: pan-y }
 .letters img, .letters canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .letters.on img { opacity: 0 }
 .pitch { position: relative; z-index: 1; width: min(50vw, 820px); padding-top: clamp(0px, 1.4svh, 24px); pointer-events: none }
 .pitch :is(a, button) { pointer-events: auto }
-.lead { display: block; font-size: clamp(44px, min(6.6vw, 11svh), 124px); white-space: nowrap }
-.cast { display: block; font-size: clamp(104px, min(15.4vw, 22.5svh), 290px); line-height: 1; height: 1.06em; letter-spacing: 0; white-space: nowrap; color: var(--mark) }
+.lead { display: block; font-size: clamp(40px, min(5.7vw, 9.4svh), 108px); white-space: nowrap }
+.cast { display: block; font-size: clamp(100px, min(13.6vw, 20.5svh), 256px); line-height: 1; height: 1.06em; letter-spacing: 0; white-space: nowrap; color: var(--mark) }
 #cast { display: inline-block; line-height: 0; font-family: Gloock; font-weight: 400; transform-origin: 0 100% }
 #cast.slant { transform: skewX(-12deg) }
 .dim { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-bottom: 14px; font: 500 14px/1.4 var(--mono) }
@@ -51,7 +54,7 @@ nav a:hover { text-decoration: underline; text-decoration-thickness: 2px }
 #next { min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: 600 17px Archivo, sans-serif; text-decoration: underline; text-underline-offset: .25em; cursor: pointer }
 #next:hover { color: var(--mark) }
 .pitch p { font-size: 20px; line-height: 1.45; max-width: min(29em, 100vw - var(--edge) * 2 - var(--art)) }
-.pitch .go { max-width: none; margin-top: 22px; font-size: 17px }
+.pitch .go { margin-top: 22px; font-size: 17px; line-height: 1.35 } .pitch .go span { flex: 1 1 11em; max-width: 14em }
 
 /* Colour blocks. Each one sets its own ground and lettering. */
 .ink { --on: var(--paper); background: var(--ink) }
@@ -170,7 +173,8 @@ footer .dim { max-width: none; margin: 18px 0 0 } footer .dim i { width: 100%; m
   .pitch { width: auto; padding-top: 12px }
   .lead { font-size: 13vw } .cast { font-size: 29vw } .dim { margin-bottom: 14px }
   .pitch p { font-size: 18px; max-width: none }
-  .letters { position: relative; order: 3; right: auto; bottom: auto; width: calc(100% + 24px); margin: 8px -12px 0 }
+  .stage { position: relative; order: 3; right: auto; bottom: auto; top: auto; width: auto; height: min(112vw, 440px); margin-top: 32px }
+  .shot { width: min(66%, 300px) } .letters { width: 74%; left: -8% }
   .cell { padding: 10px 20px; min-height: 84px } .more { display: none } #words { font-size: 28px }
   #wall { grid-template-columns: minmax(0, 1fr) } #wall li { min-height: 0; padding: 18px 20px 14px; gap: 8px } .stop { left: calc(20px + var(--at) - 22px) }
 }
