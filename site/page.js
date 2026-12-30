@@ -1,129 +1,141 @@
-// The page is a sheet of paper on a board. Dragging the edge changes the width every line has to fit into.
-const $ = (id) => document.getElementById(id), root = document.documentElement, less = matchMedia("(prefers-reduced-motion: reduce)"); let calm = less.matches;
-// Characters outside these ranges are in none of the cut-down web fonts here.
-const TESTED = /^[\u0020-\u007E\u00A0-\u017F\u2010-\u2026\u2030\u2039\u203A\u20A0-\u20C0\u2122\u2190\u2192\u2212]$/u;
-const fonts = Object.entries(await (await fetch("fonts.json")).json()).map(([file, f]) => { const set = new Set(f.lacks); return { file, name: f.name, lacks: (c) => set.has(c) || !TESTED.test(c) }; });
-for (const f of fonts) if (!["archivo", "anybody", "unbounded"].includes(f.file)) document.fonts.add(new FontFace(f.name, `url(fonts/${f.file}.woff2)`, { display: "swap" }));
-
-let px = 320, scale = 1, gutter = 16, touched = false;
-const words = $("words"), edge = $("edge"), stocks = ["chalk", "sage", "blush", "manila", "putty"];
+const $ = (id) => document.getElementById(id), root = document.documentElement, less = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
-const rows = fonts.map((f, i) => {
-  const li = el("li"), paper = el("div", `sheet ${stocks[i % stocks.length]}`), word = el("span", "word cut"), inner = el("span"), facts = el("span", "facts cut");
-  word.style.fontFamily = `"${f.name}"`; word.style.fontWeight = { anybody: 700, archivo: 600, unbounded: 800 }[f.file] ?? 400; word.append(inner); li.append(paper, word, facts); $("rows").append(li);
-  return { f, li, inner, facts, width: 0 };
+// Characters outside these ranges are in none of the cut-down web fonts here.
+const TESTED = /^[\u0020-\u007E\u00A0-\u017F\u2010-\u2026\u2030\u2039\u203A\u20A0-\u20C0\u2122\u2190\u2192\u2212]$/u;
+const fonts = Object.entries(await (await fetch("fonts.json")).json()).map(([file, f]) => { const set = new Set(f.lacks); return { file, name: f.name, weight: { anybody: 700, archivo: 700, unbounded: 800 }[file] ?? 400, lacks: (c) => set.has(c) || !TESTED.test(c) }; });
+for (const f of fonts) if (!["archivo", "anybody", "gloock", "martianmono"].includes(f.file)) document.fonts.add(new FontFace(f.name, `url(fonts/${f.file}.woff2)`, { display: "swap" }));
+const dress = (e, f) => { e.style.fontFamily = `"${f.name}"`; e.style.fontWeight = f.weight; };
+
+// ---- The headline: one word, tried in a few fonts ----
+const cast = $("cast"), order = ["gloock", "pacifico", "bigshoulders", "unbounded", "jacquard", "bagel", "anybody", "league", "climate", "archivo", "unica", "martianmono"].map((n) => fonts.find((f) => f.file === n));
+let at = 0, taken = false;
+function wear(f) {
+  dress(cast, f); cast.classList.toggle("slant", f.file === "gloock"); cast.style.fontSize = "";
+  const room = cast.parentElement.clientWidth * (innerWidth > 760 ? .92 : 1), w = cast.offsetWidth, k = Math.min(1, room / w); if (k < 1) cast.style.fontSize = `${k}em`;
+  const px = cast.offsetWidth; $("dim").style.width = `${px}px`; $("cast-name").textContent = `${f.name}, ${px} px`;
+}
+async function show(i) { at = (i + order.length) % order.length; const f = order[at], mine = at; await document.fonts.load(`${f.weight} 40px "${f.name}"`, "fonts.").catch(() => {}); if (mine === at) wear(f); }
+$("next").addEventListener("click", () => { taken = true; show(at + 1); });
+document.fonts.load('40px "Gloock"').then(() => wear(order[at]));
+async function audition() {
+  const run = [1, 2, 3, 4, 5, 0]; await Promise.all(run.map((i) => document.fonts.load(`${order[i].weight} 40px "${order[i].name}"`, "fonts.").catch(() => {}))); await wait(900);
+  for (const i of run) { if (taken || less.matches) return; await show(i); await wait(560); }
+}
+if (!less.matches) audition();
+
+// ---- The tester: every row is measured, sorted by width and cut at the blue line ----
+const words = $("words"), line = $("line"), table = $("table"); let px = 560, size = 72, touched = false;
+const rows = fonts.map((f) => {
+  const li = el("li"), name = el("span", "", f.name), stage = el("div", "stage"), a = el("span"), b = el("span"), facts = el("span", "facts-cell"); b.setAttribute("aria-hidden", "true");
+  dress(a, f); dress(b, f); stage.append(a, b); li.append(name, stage, facts); $("rows").append(li); return { f, li, a, b, facts, width: 0 };
 });
-
-const text = () => words.value.trim() || "Type your line";
-function set() {
-  const s = text();
-  for (const r of rows) r.inner.replaceChildren(...Array.from(s, (c) => r.f.lacks(c) ? el("i", "", c) : c));
-  $("stretch").textContent = s; measure();
-}
-function measure() { for (const r of rows) r.width = Math.round(r.inner.getBoundingClientRect().width / scale); judge(); }
+const text = () => words.value.trim() || "Type your line", room = () => $("gauge").clientWidth;
+function set() { const s = text(); for (const r of rows) for (const e of [r.a, r.b]) e.replaceChildren(...Array.from(s, (c) => r.f.lacks(c) ? el("i") : c)); measure(); }
+function measure() { for (const r of rows) r.width = Math.round(r.a.offsetWidth); judge(); }
 function judge() {
-  const only = $("fits").checked, s = text(); let fit = 0;
+  const s = [...new Set(text())], only = $("fits").checked; let fit = 0;
   for (const r of rows) {
-    const over = r.width - px, none = [...new Set(s)].filter(r.f.lacks), ok = over <= 0 && !none.length; if (ok) fit++;
-    r.li.hidden = only && !ok; r.facts.replaceChildren(el("b", "", r.f.name), `  ${[over > 0 ? `${over} px too wide` : `${r.width} px`, none.length ? `no ${none.join(" ")}` : ""].filter(Boolean).join(", ")}`);
-    for (const i of r.inner.querySelectorAll("i")) i.classList.toggle("off", i.offsetLeft > px * scale);
+    const over = r.width - px, none = s.filter(r.f.lacks), ok = over <= 0 && !none.length; fit += ok; r.li.hidden = only && !ok;
+    r.facts.className = `facts-cell${ok ? "" : " no"}`; r.facts.textContent = [none.length && `no ${none.join(" ")}`, over > 0 ? `${over} px over` : !none.length && `fits, ${r.width} px`].filter(Boolean).join(", ");
   }
-  $("tally").textContent = `${fit} of ${rows.length} fit in ${px} px`; $("none").hidden = !(only && fit === 0);
+  $("tally").textContent = `${fit} of ${rows.length} fit in ${px} px.`; $("none").hidden = !(only && !fit);
 }
-
-// The second line of the headline is one variable font. Its width setting follows the paper, so it always fills the sheet.
-let steps = [];
-function learn() { const h = $("l2"); steps = []; for (let w = 50; w <= 150; w += 10) { h.style.fontStretch = w + "%"; steps.push([w, h.getBoundingClientRect().width / scale]); } follow(); }
-function follow() {
-  if (!steps.length) return; const want = px; let w = 50;
-  if (want >= steps.at(-1)[1]) w = 150; else for (let i = 1; i < steps.length; i++) if (want >= steps[i - 1][1] && want < steps[i][1]) w = steps[i - 1][0] + 10 * (want - steps[i - 1][1]) / (steps[i][1] - steps[i - 1][1]);
-  $("l2").style.fontStretch = w.toFixed(1) + "%";
+function sort(slide) {
+  const now = [...rows].sort((a, b) => a.width - b.width); if (now.every((r, i) => $("rows").children[i] === r.li)) return;
+  const old = new Map(rows.map((r) => [r, r.li.offsetTop])); $("rows").append(...now.map((r) => r.li));
+  if (slide && !less.matches) for (const r of rows) { const d = old.get(r) - r.li.offsetTop; if (d && !r.li.hidden) r.li.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.77, 0, .175, 1)" }); }
 }
-
-function place(v, quiet) {
-  px = Math.round(Math.min(Math.max(v, 80), Math.floor((innerWidth - gutter - 6) / scale), 600)); root.style.setProperty("--at", `${gutter + px * scale}px`);
-  $("flag").textContent = px; edge.setAttribute("aria-valuenow", px); edge.setAttribute("aria-valuetext", `${px} pixels`); follow(); if (!quiet) judge();
+let later = 0; const soon = () => { clearTimeout(later); later = setTimeout(() => sort(true), 350); };
+function place(v) {
+  px = Math.round(clamp(v, 80, room())); table.style.setProperty("--at", `${px}px`); $("flag").textContent = px;
+  line.setAttribute("aria-valuenow", px); line.setAttribute("aria-valuemax", room()); line.setAttribute("aria-valuetext", `${px} pixels`); judge();
 }
-// The grip drags with anything. With a mouse so does the lettering, where a finger would be scrolling.
-for (const e of [edge, document.querySelector("h1"), $("rows"), $("stretch")]) {
-  e.addEventListener("pointerdown", (p) => { if (e !== edge && (p.pointerType !== "mouse" || p.button)) return; e.setPointerCapture(p.pointerId); touched = true; if (e !== edge) { p.preventDefault(); place((p.clientX - gutter) / scale); } });
-  e.addEventListener("pointermove", (p) => { if (e.hasPointerCapture(p.pointerId)) place((p.clientX - gutter) / scale); });
-}
-edge.addEventListener("keydown", (e) => {
-  const step = e.shiftKey ? 10 : 1, to = { ArrowLeft: px - step, ArrowDown: px - step, ArrowRight: px + step, ArrowUp: px + step, PageDown: px - 40, PageUp: px + 40, Home: 80, End: 600 }[e.key];
+const point = (e) => place(e.clientX - $("gauge").getBoundingClientRect().left);
+line.addEventListener("pointerdown", (e) => { e.preventDefault(); line.focus({ preventScroll: true }); line.setPointerCapture(e.pointerId); touched = true; });
+line.addEventListener("pointermove", (e) => { if (line.hasPointerCapture(e.pointerId)) point(e); });
+line.addEventListener("keydown", (e) => {
+  const step = e.shiftKey ? 10 : 1, to = { ArrowLeft: px - step, ArrowDown: px - step, ArrowRight: px + step, ArrowUp: px + step, PageDown: px - 40, PageUp: px + 40, Home: 80, End: room() }[e.key];
   if (to !== undefined) { e.preventDefault(); touched = true; place(to); }
 });
+const scale = () => { size = +$("size").value; table.style.setProperty("--px", `${size}px`); $("size-n").textContent = `${size} px`; };
+$("size").addEventListener("input", () => { scale(); measure(); soon(); }); words.addEventListener("input", () => { set(); soon(); });
+$("fits").addEventListener("change", judge); $("form").addEventListener("submit", (e) => e.preventDefault());
 
-function ticks() {
-  const c = $("ticks"), d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d"), wide = innerWidth > 860; c.width = w * d; c.height = h * d; g.scale(d, d); g.fillStyle = "#211f1c"; g.font = "600 14px Archivo, sans-serif";
-  for (let u = 0; gutter + u * scale < w; u += scale >= 1.6 ? 5 : 10) { const x = Math.round(gutter + u * scale), big = u % 100 === 0, mid = u % 50 === 0; g.fillRect(x, h - (big ? 20 : mid ? 14 : u % 10 ? 5 : 9), 1, 30); if (big && u && x > (wide ? 200 : 60)) g.fillText(u, x + 5, h - 11); }
+// ---- The desk: which picture the app window shows, and how far the variable font is squeezed ----
+const articles = [...document.querySelectorAll("article")], film = $("film"), squeezed = $("squeezed"), box = $("squeeze");
+// The recording is loaded whole, because it is moved by scrolling and not played.
+const reel = new IntersectionObserver(async ([e]) => { if (!e.isIntersecting) return; reel.disconnect(); try { film.src = URL.createObjectURL(await (await fetch("img/squeeze.webm")).blob()); } catch { articles[1].dataset.view = "list"; } }, { rootMargin: "1200px" }); reel.observe($("app"));
+// The same 48 slider positions as in the recording of the app.
+const widthAt = (k) => 58 + 82 * (1 + Math.cos(k * Math.PI)) / 2;
+let narrow = 58; // the widest setting that fits beside the dashed line
+function learn() { squeezed.style.fontStretch = "50%"; const want = box.clientWidth; for (let w = 50; w <= 140; w += 2) { squeezed.style.fontStretch = `${w}%`; if (squeezed.offsetWidth > want) break; narrow = w; } }
+function desk() {
+  const h = innerHeight, mid = articles.find((a) => { const r = a.getBoundingClientRect(); return r.top <= h / 2 && r.bottom > h / 2; }); if (mid) $("palette").classList.toggle("film", mid.dataset.view === "film");
+  const r = articles[1].getBoundingClientRect(); if (r.bottom < -h || r.top > h * 2) return;
+  const k = less.matches ? 1 : clamp((h * .45 - r.top) / (r.height * .55), 0, 1), w = widthAt(k);
+  squeezed.style.fontStretch = `${narrow + (150 - narrow) * (w - 58) / 82}%`;
+  if (film.readyState > 0 && film.duration && !film.seeking) film.currentTime = clamp(k * film.duration, 0, film.duration - .03);
 }
-function size() {
-  gutter = parseFloat(getComputedStyle(document.querySelector("h1")).paddingLeft); scale = innerWidth < 600 ? (innerWidth - gutter * 2) * .8 / 320 : Math.max(.9, Math.min((innerWidth - gutter) * .62 / 320, 5));
-  root.style.setProperty("--u", `${scale}px`); learn(); place(px, true); ticks(); measure();
-}
+let queued = false; const tick = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; desk(); }); } };
+addEventListener("scroll", tick, { passive: true }); film.addEventListener("loadeddata", tick); film.addEventListener("seeked", tick, { passive: true });
+$("company").append(...order.map((f) => { const s = el("span", "", "a"); dress(s, f); return s; }));
 
-const axes = () => { for (const [id, css] of [["wdth", "fontStretch"], ["wght", "fontWeight"]]) { $("stretch").style[css] = $(id).value + (id === "wdth" ? "%" : ""); $(id + "-n").textContent = Math.round($(id).value); } };
-const wide = () => { const r = document.createRange(); r.selectNodeContents($("stretch")); return r.getBoundingClientRect().width / scale; };
-for (const id of ["wdth", "wght"]) $(id).addEventListener("input", () => { axes(); $("made").textContent = ""; });
-$("make").addEventListener("click", () => {
-  const w = $("wdth"), from = +w.value; let best = 50;
-  for (let lo = 50, hi = 150; lo <= hi;) { const m = (lo + hi) >> 1; w.value = m; axes(); if (wide() <= px) { best = m; lo = m + 1; } else hi = m - 1; }
-  w.value = best; axes(); const over = Math.round(wide() - px); $("made").textContent = over > 0 ? `Still ${over} px too wide at its narrowest.` : `It fits at width ${best}.`;
-  if (calm) return; const t0 = performance.now(); (function run(t) { const k = Math.min(1, (t - t0) / 300); w.value = from + (best - from) * (1 - (1 - k) ** 4); axes(); if (k < 1) requestAnimationFrame(run); })(t0);
-});
+function fit() { wear(order[at]); place(touched ? px : Math.min(560, room() * .78)); measure(); learn(); desk(); }
+if (innerWidth <= 760) $("size").value = 38; scale(); set(); fit(); sort();
+let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } else tick(); });
+let settle = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(settle); settle = setTimeout(() => { measure(); sort(); learn(); desk(); }, 60); });
 
-// Median times in milliseconds from docs/TEST-REPORT.md
-for (const [name, ms, stock] of [["to show the window", 25, "manila"], ["to redraw the list after a keystroke", 34, "blush"]]) { const li = el("li"), i = el("i", stock), t = el("span"); i.style.setProperty("--v", ms); t.append(el("b", "", `${ms} ms`), ` ${name}`); li.append(i, t); $("bars").append(li); }
+// ---- The three letters: fur ruffles, foil dents, chrome catches the light. Without a graphics card or with reduced motion the picture stays still. ----
+const spot = $("letters"), photo = spot.querySelector("img"), canvas = spot.querySelector("canvas"), gl = !less.matches && canvas.getContext("webgl", { premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
+if (gl) (async () => {
+  const map = new Image(); map.src = "img/letters-map.png"; await Promise.all([photo.decode(), map.decode()]);
+  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, prog = gl.createProgram();
+  gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 a; varying vec2 v; void main() { v = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }"));
+  gl.attachShader(prog, make(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 v; uniform sampler2D pic, map; uniform vec2 p, comb; uniform float dent, squash, shine, sweep;
+    void main() {
+      vec3 k = texture2D(map, v).rgb; vec2 q = v - p; float r = dot(q, q); vec2 o = vec2(0.);
+      float strand = sin(v.x * 260. + sin(v.y * 70.) * 3.) * sin(v.y * 190. + sin(v.x * 60.) * 3.);
+      o += k.r * comb * exp(-r * 34.) * (.85 + .22 * strand);
+      o -= k.b * dent * q * exp(-r * 42.);
+      o += k.b * squash * vec2((v.x - .73) * -.55, v.y - .06);
+      vec3 c = texture2D(pic, v - o).rgb; float l = dot(c, vec3(.3, .5, .2));
+      float band = sin(l * 7. + sweep + (v.y - v.x) * 5.) ;
+      c += k.g * shine * (band * .2 + .03) * smoothstep(0., .25, l);
+      gl_FragColor = vec4(c, 1.);
+    }`));
+  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return; gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(prog, "a"), 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  [photo, map].forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); });
+  const u = Object.fromEntries(["pic", "map", "p", "comb", "dent", "squash", "shine", "sweep"].map((n) => [n, gl.getUniformLocation(prog, n)])); gl.uniform1i(u.pic, 0); gl.uniform1i(u.map, 1);
+  const flat = el("canvas"); flat.width = flat.height = 128; const g = flat.getContext("2d", { willReadFrequently: true }); g.drawImage(map, 0, 0, 128, 128); const data = g.getImageData(0, 0, 128, 128).data;
+  const over = (x, y) => { const i = (clamp(y * 128 | 0, 0, 127) * 128 + clamp(x * 128 | 0, 0, 127)) * 4, c = [data[i], data[i + 1], data[i + 2]], m = Math.max(...c); return m < 110 ? -1 : c.indexOf(m); };
 
-$("form").addEventListener("submit", (e) => e.preventDefault()); $("fits").addEventListener("change", () => { if (calm || !document.startViewTransition) return judge(); rows.forEach((r, i) => r.li.style.viewTransitionName = `row${i}`); document.startViewTransition(judge).finished.finally(() => rows.forEach((r) => r.li.style.viewTransitionName = "")); }); words.addEventListener("input", set); addEventListener("resize", size);
-axes(); set(); size(); let settle = 0, slow = false;
-document.fonts.addEventListener("loadingdone", (e) => { slow ||= e.fontfaces.some((f) => /Anybody|Archivo/.test(f.family)); clearTimeout(settle); settle = setTimeout(() => { if (slow) { ticks(); learn(); } slow = false; measure(); }, 80); });
-
-// ---- Motion. Nothing below runs when the visitor has asked for less of it. ----
-const still = new Set(), hold = (id, on) => { on ? still.add(id) : still.delete(id); const b = document.querySelector(`[data-hold="${id}"]`); b.textContent = on ? "Play" : "Pause"; if (id === "film") on ? $("film").pause() : $("film").play().catch(() => {}); };
-for (const b of document.querySelectorAll("[data-hold]")) b.addEventListener("click", () => hold(b.dataset.hold, !still.has(b.dataset.hold)));
-
-// The pad shows one letter in every font: the same idea as the icon, one f printed from three typefaces.
-const pad = $("pad"), leaf = (i) => { const f = fonts[i % fonts.length], e = el("div", `leaf ${stocks[i % stocks.length]}`), b = el("b", "", "f"); b.style.fontFamily = `"${f.name}"`; e.append(b, el("small", "", f.name)); return e; };
-let page = 0, turning = false; pad.append(leaf(0));
-const seen = new Set();
-async function turn() {
-  if (calm || turning || still.has("pad") || !seen.has(pad) || document.hidden) return; turning = true;
-  const old = pad.lastElementChild, next = leaf(++page); pad.prepend(next); await document.fonts.load(`40px "${fonts[page % fonts.length].name}"`, "f").catch(() => {});
-  await old.animate([{ transform: "rotateX(0)", filter: "brightness(1)" }, { transform: "rotateX(96deg)", filter: "brightness(.72)" }], { duration: 460, easing: "cubic-bezier(.77, 0, .175, 1)", fill: "forwards" }).finished; old.remove(); turning = false;
-}
-
-less.addEventListener("change", () => { calm = less.matches; if (calm) $("film").pause(); });
-if (!calm) {
-  setInterval(turn, 1250);
-  // Each sheet is dealt once, when the place it lands in comes into view. Layout position is used because it ignores the slide itself.
-  const top = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };
-  let pieces = [...document.querySelectorAll(".slip, .card, .rows li, .shots > img, .shots > video, #bars i, .pad")];
-  for (const p of pieces) p.classList.add("deal", "wait");
-  const deal = () => {
-    const line = scrollY + innerHeight * .94, due = pieces.filter((p) => top(p) < line); if (!due.length) return;
-    pieces = pieces.filter((p) => !due.includes(p));
-    due.forEach((p, i) => { p.style.setProperty("--i", Math.min(i, 8)); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove("wait"))); setTimeout(() => p.classList.remove("deal"), 1300); });
+  // Each value is a spring: it follows its target and overshoots a little, so letting go looks like letting go.
+  const spring = (k, c) => ({ x: 0, v: 0, to: 0, step(dt) { this.v += ((this.to - this.x) * k - this.v * c) * dt; this.x += this.v * dt; return Math.abs(this.v) + Math.abs(this.to - this.x); } });
+  const cx = spring(90, 8), cy = spring(90, 8), dent = spring(170, 11), squash = spring(210, 8), shine = spring(40, 12), sweep = spring(30, 10); let mx = .5, my = .5, last = 0, live = false, slow = 0, off = false;
+  const draw = (t) => {
+    // On a machine that can't keep up, the still picture comes back.
+    slow = t - last > 70 ? slow + 1 : 0; if (slow > 5) { off = true; spot.classList.remove("on"); return; }
+    const dt = clamp((t - last) / 1000, .001, .033); last = t; let e = 0; for (let i = 0; i < 2; i++) { e = 0; for (const s of [cx, cy, dent, squash, shine, sweep]) e += s.step(dt / 2); } cx.to *= .86; cy.to *= .86;
+    const d = Math.round(spot.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (canvas.width !== d) { canvas.width = canvas.height = d; gl.viewport(0, 0, d, d); }
+    gl.uniform2f(u.p, mx, 1 - my); gl.uniform2f(u.comb, cx.x, -cy.x); gl.uniform1f(u.dent, dent.x); gl.uniform1f(u.squash, squash.x); gl.uniform1f(u.shine, shine.x); gl.uniform1f(u.sweep, sweep.x); gl.drawArrays(gl.TRIANGLES, 0, 3); spot.classList.add("on");
+    if (e > .002) requestAnimationFrame(draw); else live = false;
   };
-  deal(); addEventListener("scroll", deal, { passive: true }); addEventListener("resize", deal);
-  // Printing and find-in-page need every piece in place.
-  addEventListener("beforeprint", () => { for (const p of pieces) p.classList.remove("deal", "wait"); pieces = []; });
-  new IntersectionObserver(([e]) => { e.isIntersecting ? seen.add(pad) : seen.delete(pad); }).observe(pad);
-  const watch = new IntersectionObserver(([e]) => { if (!still.has("film") && !calm) e.isIntersecting ? $("film").play().catch(() => {}) : $("film").pause(); }, { threshold: .25 }); watch.observe($("film"));
-
-  // Scrolling squeezes the variable font until it fits, unless the visitor has taken over the sliders.
-  let mine = false; for (const id of ["wdth", "wght", "make"]) $(id).addEventListener("pointerdown", () => mine = true); $("wdth").addEventListener("keydown", () => mine = true); $("make").addEventListener("click", () => mine = true);
-  let queued = false; const squeeze = () => { queued = false; if (mine || calm) return; const r = $("stretch").getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const k = Math.min(1, Math.max(0, (innerHeight * .82 - r.top) / (innerHeight * .5))); $("wdth").value = 150 - 100 * k; axes(); };
-  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(squeeze); } }, { passive: true });
-
-  // On arrival the paper is pulled in and let go, and the headline goes with it.
-  const pull = 135; let last = 0, s = -.35;
-  requestAnimationFrame(function run(t) {
-    // A slow frame while the page loads delays the movement and never skips it.
-    s += last ? Math.min((t - last) / 1000, .034) : 0; last = t;
-    if (touched || calm) return calm && place(320); const r = s - .5; if (r > 1.5) return place(320);
-    if (s > 0) place(320 - (r < 0 ? pull * (1 - (1 - s / .5) ** 3) : pull * Math.exp(-5 * r) * (Math.cos(9 * r) + .55 * Math.sin(9 * r))), true); requestAnimationFrame(run);
-  });
-}
+  const wake = () => { if (!live && !off) { live = true; last = performance.now(); requestAnimationFrame(draw); } };
+  function move(x, y) {
+    const on = over(x, y); if (on === 0) { cx.to = clamp(cx.to + (x - mx) * 1.5, -.07, .07); cy.to = clamp(cy.to + (y - my) * 1.5, -.07, .07); }
+    dent.to = on === 2 ? .55 : 0; shine.to = on === 1 ? 1 : 0; sweep.to = (x + y) * 14; mx = x; my = y; wake(); return on;
+  }
+  const local = (e) => { const r = spot.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }, leave = () => { dent.to = shine.to = 0; wake(); };
+  let ghost = true;
+  spot.addEventListener("pointermove", (e) => { ghost = false; spot.style.cursor = move(...local(e)) < 0 ? "" : "pointer"; }); spot.addEventListener("pointerleave", leave);
+  // A click also puts a font of that character in the headline.
+  spot.addEventListener("click", (e) => { const on = move(...local(e)); if (on < 0) return; taken = true; show(order.findIndex((f) => f.file === ["bagel", "gloock", "unbounded"][on])); if (on === 0) { cx.v += 1.1; cy.v -= .7; } if (on === 2) squash.v -= 2.2; if (on === 1) sweep.v += 40; wake(); });
+  wake(); await wait(500);
+  // Once, on arrival, something brushes past all three.
+  const path = [[.3, .12], [.42, .06], [.62, .1], [.68, .3], [.7, .5], [.72, .62], [.8, .76], [.68, .84], [.42, .8], [.3, .86], [.12, .74], [.1, .58], [.26, .5], [.44, .6]], t0 = performance.now(), length = 2600;
+  (function brush(t) { const k = clamp((t - t0) / length, 0, 1) * (path.length - 1), i = Math.min(k | 0, path.length - 2), f = k - i; if (!ghost) return; move(...[0, 1].map((n) => path[i][n] + (path[i + 1][n] - path[i][n]) * f)); if (k < path.length - 1) requestAnimationFrame(brush); else leave(); })(t0);
+})().catch(() => {});
