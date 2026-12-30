@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Font Finder: see your own words in every font on your PC</title>
 <meta name="description" content="A free Windows app that uses the fonts already on your PC. Type a line and see it in each one, with the fonts that are too wide or missing a character marked.">
-<meta name="theme-color" content="#ffdfeb">
+<meta name="theme-color" content="#ddd4d0">
 <meta property="og:title" content="Font Finder">
 <meta property="og:description" content="See your own words in the fonts already on your PC. Free and open source, for Windows.">
 <link rel="canonical" href="https://font-finder-tan.vercel.app/">
@@ -22,7 +22,7 @@
   <symbol id="win" viewBox="0 0 18 18"><path d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/></symbol>
 </svg>
 
-<section class="hero">
+<section class="hero soft">
   <header>
     <a class="brand" href="#main"><svg aria-hidden="true"><use href="#ff"/></svg>Font Finder</a>
     <nav aria-label="Page"><a href="#try">Try it</a><a href="#app">In the app</a><a href="https://github.com/lanadenisehuertas/font-finder">GitHub</a></nav>
@@ -38,21 +38,15 @@
 
 <main id="main">
   <section class="try" id="try" aria-labelledby="try-h">
-    <div class="top">
-      <h2 id="try-h">Try your own line.</h2>
-      <p>A web page can’t see the fonts on your PC, so this one brings 12 open source fonts. The app shows you your own.</p>
-    </div>
     <form id="form">
-      <div class="field"><label for="words">Text</label><input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café Luna, ₱250"></div>
-      <div class="range"><label for="size">Size <output id="size-n" for="size">72 px</output></label><input id="size" type="range" min="24" max="120" value="72"></div>
-      <label class="switch"><input type="checkbox" id="fits"><span>Hide what doesn’t fit</span></label>
+      <div class="cell text"><h2 id="try-h"><label for="words">Try your own line</label></h2><input id="words" maxlength="40" autocomplete="off" spellcheck="false" value="Café Luna, ₱250"></div>
+      <div class="cell"><label for="size">Size <output id="size-n" for="size">56 px</output></label><input id="size" type="range" min="20" max="110" value="56"></div>
+      <div class="cell"><label for="width"><span>Width<span class="more"> you have</span></span> <output id="width-n" for="width">380 px</output></label><input id="width" type="range" min="80" max="424" value="380"></div>
+      <label class="cell switch"><input type="checkbox" id="fits"><span>Hide what doesn’t fit</span></label>
     </form>
-    <div class="table" id="table">
-      <div class="gauge" id="gauge"><div class="line" id="line" role="slider" tabindex="0" aria-label="Width you have, in pixels" aria-valuemin="80" aria-valuemax="900" aria-valuenow="560"><b><span id="flag">560</span> px</b></div></div>
-      <ol id="rows"></ol>
-      <p class="none" id="none" hidden>None of these are that narrow. Drag the blue line to the right or shorten the text.</p>
-    </div>
-    <p class="tally"><output id="tally" for="words size fits line"></output> Drag the blue line to change the width.</p>
+    <ol id="wall"></ol>
+    <p class="none" id="none" hidden>None of these are that narrow. Make the width bigger or shorten the text.</p>
+    <div class="note"><output id="tally" for="words size fits width"></output><p>A web page can’t see the fonts on your PC, so this one brings 12 open source fonts. The app shows you your own.</p></div>
   </section>
 
   <section class="desk" id="app" aria-label="In the app">
@@ -60,41 +54,41 @@
       <img src="img/list.png" width="380" height="760" alt="Font Finder listing 18 font families, each showing the line Café Luna, from ₱250. Bowlby One is marked as 73 pixels too wide and missing the ₱ sign.">
       <video id="film" width="380" height="760" muted playsinline aria-label="A variable font opened in Font Finder. The width slider moves and the line of text narrows until it fits."></video>
     </div></div></div>
-    <div class="canvases">
-    <article class="cobalt" data-view="list">
-      <div class="say">
-        <h2>Stay on your <em>canvas.</em></h2>
-        <p>Font Finder is a small window that floats on top of your design app. Show or hide it with a shortcut. Your cursor stays where you were typing.</p>
-        <p class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></p>
-      </div>
-      <div class="board" aria-hidden="true"><span class="sel">Café Luna</span><small>Open till late<br>Breakfast from ₱250</small></div>
-    </article>
-    <article class="vermilion" data-view="film">
-      <div class="say">
-        <h2>Squeeze it until it fits.</h2>
-        <p>Variable fonts get their own sliders. Save the settings to a project as “Headline” or “Price”, along with the size and spacing.</p>
-      </div>
-      <div class="squeeze" id="squeeze" aria-hidden="true"><span id="squeezed">₱250</span></div>
-    </article>
-    <article class="blush" data-view="list">
-      <div class="say">
-        <h2>New fonts turn up by themselves.</h2>
-        <p>Install a font and it joins the list. Download a ZIP of fonts and the app offers to unpack it. You can delete fonts here too: you see which files will go, and they end up in the Recycle Bin.</p>
-      </div>
-      <div class="cast-list" id="company" aria-hidden="true"></div>
-    </article>
+    <div class="rows">
+      <article data-view="list">
+        <div class="say cool">
+          <h2>Stay on your <em>canvas.</em></h2>
+          <p>Font Finder is a small window that floats on top of your design app. Show or hide it with a shortcut. Your cursor stays where you were typing.</p>
+          <p class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></p>
+        </div>
+        <div class="see soft poster" aria-hidden="true"><div><span class="sel">Café Luna</span><small>Open till late<br>Breakfast from ₱250</small></div></div>
+      </article>
+      <article class="flip" data-view="film">
+        <div class="say paper">
+          <h2>Squeeze it until it fits.</h2>
+          <p>Variable fonts get their own sliders. Save the settings to a project as “Headline” or “Price”, along with the size and spacing.</p>
+        </div>
+        <div class="see hot" aria-hidden="true"><div class="squeeze" id="squeeze"><span id="squeezed">₱250</span></div></div>
+      </article>
+      <article data-view="list">
+        <div class="say ink">
+          <h2>New fonts turn up by themselves.</h2>
+          <p>Install a font and it joins the list. Download a ZIP of fonts and the app offers to unpack it. You can delete fonts here too: you see which files will go, and they end up in the Recycle Bin.</p>
+        </div>
+        <div class="see cool" aria-hidden="true"><div class="company" id="company"></div></div>
+      </article>
     </div>
   </section>
 
   <section class="facts" aria-labelledby="know-h">
     <h2 id="know-h">Before you download</h2>
-    <dl>
-      <div><dt>Your fonts</dt><dd>The app comes with none of its own. It lists the fonts installed in Windows and any font folders you add, and leaves the files where they are.</dd></div>
-      <div><dt>Offline</dt><dd>Everything happens on your PC. There is no account, and the app makes no network connections. Your text is saved only if you tick the box for it.</dd></div>
-      <div><dt>Windows</dt><dd>Tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. The app isn’t code-signed, so Windows asks you to confirm the first time.</dd></div>
-      <div><dt>Speed</dt><dd>With 3,361 font families on a 2020 laptop, the list redraws 34 ms after a keystroke. Opening the app takes about 4 seconds, twice the goal. The <a href="https://github.com/lanadenisehuertas/font-finder/blob/v0.1.1/docs/TEST-REPORT.md">test report</a> has all the numbers.</dd></div>
-      <div><dt>Limits</dt><dd>It can’t sit on top of a game or video in exclusive full screen. Labels like “elegant” are guesses from the font’s name and shape, and you can correct them.</dd></div>
-    </dl>
+    <div class="strip">
+      <div class="ink"><h3>Your fonts</h3><p>The app comes with none of its own. It lists the fonts installed in Windows and any font folders you add, and leaves the files where they are.</p></div>
+      <div class="hot"><h3>Offline</h3><p>Everything happens on your PC. There is no account, and the app makes no network connections. Your text is saved only if you tick the box for it.</p></div>
+      <div class="soft"><h3>Windows</h3><p>Tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. The app isn’t code-signed, so Windows asks you to confirm the first time.</p></div>
+      <div class="cool"><h3>Speed</h3><p>With 3,361 font families on a 2020 laptop, the list redraws 34 ms after a keystroke. Opening the app takes about 4 seconds, twice the goal. The <a href="https://github.com/lanadenisehuertas/font-finder/blob/v0.1.1/docs/TEST-REPORT.md">test report</a> has all the numbers.</p></div>
+      <div class="paper"><h3>Limits</h3><p>It can’t sit on top of a game or video in exclusive full screen. Labels like “elegant” are guesses from the font’s name and shape, and you can correct them.</p></div>
+    </div>
   </section>
 </main>
 
@@ -103,8 +97,9 @@
     <h2>Try it on your own fonts.</h2>
     <p class="go"><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><a href="https://github.com/lanadenisehuertas/font-finder">Source on GitHub</a></p>
   </div>
-  <svg class="giant" viewBox="0 3 84 47" aria-hidden="true"><path class="f1" d="M2 27h11l1-5C16 10 24 3 37 3h12l-3 13h-9c-5 0-7 2-8 7l-1 4h15l-3 13H25l-5 22H5l5-22H0z"/><path class="f2" d="M38 27h5l1-5C46 10 54 3 67 3h14l-3 13H67c-5 0-7 2-8 7l-1 4h16l-3 13H55l-5 22H35l5-22h-5z"/></svg>
-  <p class="fine">Font Finder is free under the MIT licence. The fonts on this page are under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
+  <p class="finale" id="finale" aria-hidden="true"><span>Café Luna, ₱250</span></p>
+  <p class="dim" aria-hidden="true"><i></i><span id="finale-name">Your line in Anybody</span></p>
+  <p class="fine"><span>Font Finder is free under the MIT licence.</span><span>The fonts on this page are under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</span></p>
 </footer>
 <script src="page.js" type="module"></script>
 </body>

@@ -25,43 +25,48 @@ async function audition() {
 }
 if (!less.matches) audition();
 
-// ---- The tester: every row is measured, sorted by width and cut at the blue line ----
-const words = $("words"), line = $("line"), table = $("table"); let px = 560, size = 72, touched = false;
-const rows = fonts.map((f) => {
-  const li = el("li"), name = el("span", "", f.name), stage = el("div", "stage"), a = el("span"), b = el("span"), facts = el("span", "facts-cell"); b.setAttribute("aria-hidden", "true");
-  dress(a, f); dress(b, f); stage.append(a, b); li.append(name, stage, facts); $("rows").append(li); return { f, li, a, b, facts, width: 0 };
+// ---- The tester: every tile holds the same line at the same size, cut at the width you have ----
+const words = $("words"), wall = $("wall"); let px = 380, size = 56, touched = false;
+const cast12 = [["gloock", "ink"], ["unbounded", "hot"], ["pacifico", "cool"], ["bigshoulders", "soft"], ["jacquard", "paper"], ["bagel", "ink"], ["archivo", "cool"], ["league", "soft"], ["climate", "hot"], ["unica", "ink"], ["martianmono", "paper"], ["anybody", "soft"]];
+const tiles = cast12.map(([file, colour]) => {
+  const f = fonts.find((f) => f.file === file), li = el("li", colour), head = el("div"), says = el("small"), word = el("div", "word"), a = el("span"), b = el("span"), stop = el("div", "stop"); b.setAttribute("aria-hidden", "true"); stop.setAttribute("aria-hidden", "true");
+  dress(a, f); dress(b, f); head.append(el("b", "", f.name), says); word.append(a, b); li.append(word, head, stop); wall.append(li); return { f, li, a, b, says, width: 0 };
 });
-const text = () => words.value.trim() || "Type your line", room = () => $("gauge").clientWidth;
-function set() { const s = text(); for (const r of rows) for (const e of [r.a, r.b]) e.replaceChildren(...Array.from(s, (c) => r.f.lacks(c) ? el("i") : c)); measure(); }
-function measure() { for (const r of rows) r.width = Math.round(r.a.offsetWidth); judge(); }
+const text = () => words.value.trim() || "Type your line", pad = () => parseFloat(getComputedStyle(tiles[0].li).paddingLeft), room = () => Math.floor(wall.clientWidth / getComputedStyle(wall).gridTemplateColumns.split(" ").length - pad() * 2);
+// ---- The footer: the same line, set as wide as the page ----
+const last = $("finale").firstElementChild;
+function finale() {
+  const s = text(), f = [fonts.find((f) => f.file === "anybody"), ...fonts].find((f) => ![...s].some(f.lacks)) ?? fonts.find((f) => f.file === "anybody"), wide = $("finale").clientWidth, tall = Math.min(innerWidth * .26, innerHeight * .4);
+  dress(last, f); if (f.file === "anybody") last.style.fontWeight = 800; last.replaceChildren(...Array.from(s, (c) => f.lacks(c) ? el("i") : c)); last.style.fontStretch = "100%"; last.style.fontSize = "100px";
+  const size = 100 * wide / last.offsetWidth; last.style.fontSize = `${Math.min(size, tall)}px`;
+  // A short line is as tall as it may be, so it is widened, which only a variable font can do.
+  if (size > tall && f.file === "anybody") for (let w = 150; w >= 100; w -= 2) { last.style.fontStretch = `${w}%`; if (last.offsetWidth <= wide) break; }
+  const px = Math.round(last.offsetWidth); $("finale").nextElementSibling.firstElementChild.style.width = `${px}px`; $("finale-name").textContent = `${f.name}, ${px} px`;
+}
+function set() { finale(); const s = text(); for (const t of tiles) for (const e of [t.a, t.b]) e.replaceChildren(...Array.from(s, (c) => t.f.lacks(c) ? el("i") : c)); measure(); }
+function measure() { for (const t of tiles) if (!t.li.hidden) t.width = Math.round(t.a.offsetWidth); judge(); }
 function judge() {
   const s = [...new Set(text())], only = $("fits").checked; let fit = 0;
-  for (const r of rows) {
-    const over = r.width - px, none = s.filter(r.f.lacks), ok = over <= 0 && !none.length; fit += ok; r.li.hidden = only && !ok;
-    r.facts.className = `facts-cell${ok ? "" : " no"}`; r.facts.textContent = [none.length && `no ${none.join(" ")}`, over > 0 ? `${over} px over` : !none.length && `fits, ${r.width} px`].filter(Boolean).join(", ");
+  for (const t of tiles) {
+    if (t.li.hidden) { t.li.hidden = false; t.width = Math.round(t.a.offsetWidth); }
+    const over = t.width - px, none = s.filter(t.f.lacks), ok = over <= 0 && !none.length; fit += ok; t.li.hidden = only && !ok;
+    t.says.textContent = [none.length && `no ${none.join(" ")}`, over > 0 ? `${over} px too wide` : !none.length && `fits, ${t.width} px`].filter(Boolean).join(", ");
   }
-  $("tally").textContent = `${fit} of ${rows.length} fit in ${px} px.`; $("none").hidden = !(only && !fit);
+  $("tally").textContent = `${fit} of ${tiles.length} fit in ${px} px`; $("none").hidden = !(only && !fit);
+  $("none").textContent = tiles.some((t) => !s.some(t.f.lacks)) ? "None of these are that narrow. Make the width bigger or shorten the text." : "None of these 12 fonts has every character you typed. Try different text, or turn off “Hide what doesn’t fit”.";
 }
-function sort(slide) {
-  const now = [...rows].sort((a, b) => a.width - b.width); if (now.every((r, i) => $("rows").children[i] === r.li)) return;
-  const old = new Map(rows.map((r) => [r, r.li.offsetTop])); $("rows").append(...now.map((r) => r.li));
-  if (slide && !less.matches) for (const r of rows) { const d = old.get(r) - r.li.offsetTop; if (d && !r.li.hidden) r.li.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.77, 0, .175, 1)" }); }
-}
-let later = 0; const soon = () => { clearTimeout(later); later = setTimeout(() => sort(true), 350); };
-function place(v) {
-  px = Math.round(clamp(v, 80, room())); table.style.setProperty("--at", `${px}px`); $("flag").textContent = px;
-  line.setAttribute("aria-valuenow", px); line.setAttribute("aria-valuemax", room()); line.setAttribute("aria-valuetext", `${px} pixels`); judge();
-}
-const point = (e) => place(e.clientX - $("gauge").getBoundingClientRect().left);
-line.addEventListener("pointerdown", (e) => { e.preventDefault(); line.focus({ preventScroll: true }); line.setPointerCapture(e.pointerId); touched = true; });
-line.addEventListener("pointermove", (e) => { if (line.hasPointerCapture(e.pointerId)) point(e); });
-line.addEventListener("keydown", (e) => {
-  const step = e.shiftKey ? 10 : 1, to = { ArrowLeft: px - step, ArrowDown: px - step, ArrowRight: px + step, ArrowUp: px + step, PageDown: px - 40, PageUp: px + 40, Home: 80, End: room() }[e.key];
-  if (to !== undefined) { e.preventDefault(); touched = true; place(to); }
+function place(v) { px = Math.round(clamp(v, 80, room())); wall.style.setProperty("--at", `${px}px`); $("width").max = room(); $("width").value = px; $("width-n").textContent = `${px} px`; judge(); }
+const scale = () => { size = +$("size").value; wall.style.setProperty("--px", `${size}px`); $("size-n").textContent = `${size} px`; };
+$("width").addEventListener("input", () => { touched = true; place(+$("width").value); });
+// The dashed line in any tile can be dragged. It is the same width everywhere.
+wall.addEventListener("pointerdown", (e) => { const s = e.target.closest(".stop"); if (!s || e.button) return; e.preventDefault(); s.setPointerCapture(e.pointerId); touched = true; });
+wall.addEventListener("pointermove", (e) => { const s = e.target.closest(".stop"); if (s?.hasPointerCapture(e.pointerId)) place(e.clientX - s.parentElement.getBoundingClientRect().left - pad()); });
+$("size").addEventListener("input", () => { scale(); measure(); }); words.addEventListener("input", set);
+$("fits").addEventListener("change", () => {
+  if (less.matches || !document.startViewTransition) return judge();
+  tiles.forEach((t, i) => t.li.style.viewTransitionName = `tile${i}`); document.startViewTransition(judge).finished.finally(() => tiles.forEach((t) => t.li.style.viewTransitionName = ""));
 });
-const scale = () => { size = +$("size").value; table.style.setProperty("--px", `${size}px`); $("size-n").textContent = `${size} px`; };
-$("size").addEventListener("input", () => { scale(); measure(); soon(); }); words.addEventListener("input", () => { set(); soon(); });
-$("fits").addEventListener("change", judge); $("form").addEventListener("submit", (e) => e.preventDefault());
+$("form").addEventListener("submit", (e) => e.preventDefault());
 
 // ---- The desk: which picture the app window shows, and how far the variable font is squeezed ----
 const articles = [...document.querySelectorAll("article")], film = $("film"), squeezed = $("squeezed"), box = $("squeeze");
@@ -74,7 +79,7 @@ function learn() { squeezed.style.fontStretch = "50%"; const want = box.clientWi
 function desk() {
   const h = innerHeight, mid = articles.find((a) => { const r = a.getBoundingClientRect(); return r.top <= h / 2 && r.bottom > h / 2; }); if (mid) $("palette").classList.toggle("film", mid.dataset.view === "film");
   const r = articles[1].getBoundingClientRect(); if (r.bottom < -h || r.top > h * 2) return;
-  const k = less.matches ? 1 : clamp((h * .45 - r.top) / (r.height * .55), 0, 1), w = widthAt(k);
+  const k = less.matches ? 1 : clamp((h * .55 - r.top) / (Math.min(r.height, h) * .55), 0, 1), w = widthAt(k);
   squeezed.style.fontStretch = `${narrow + (150 - narrow) * (w - 58) / 82}%`;
   if (film.readyState > 0 && film.duration && !film.seeking) film.currentTime = clamp(k * film.duration, 0, film.duration - .03);
 }
@@ -82,10 +87,10 @@ let queued = false; const tick = () => { if (!queued) { queued = true; requestAn
 addEventListener("scroll", tick, { passive: true }); film.addEventListener("loadeddata", tick); film.addEventListener("seeked", tick, { passive: true });
 $("company").append(...order.map((f) => { const s = el("span", "", "a"); dress(s, f); return s; }));
 
-function fit() { wear(order[at]); place(touched ? px : Math.min(560, room() * .78)); measure(); learn(); desk(); }
-if (innerWidth <= 760) $("size").value = 38; scale(); set(); fit(); sort();
+function fit() { wear(order[at]); if (!sized) { $("size").value = clamp(room() * .119, 34, 72); scale(); } place(touched ? px : room() * .9); measure(); learn(); desk(); finale(); }
+let sized = false; $("size").addEventListener("input", () => sized = true); scale(); set(); fit();
 let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } else tick(); });
-let settle = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(settle); settle = setTimeout(() => { measure(); sort(); learn(); desk(); }, 60); });
+let settle = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(settle); settle = setTimeout(() => { measure(); learn(); desk(); finale(); }, 60); });
 
 // ---- The three letters: fur ruffles, foil dents, chrome catches the light. Without a graphics card or with reduced motion the picture stays still. ----
 const spot = $("letters"), photo = spot.querySelector("img"), canvas = spot.querySelector("canvas"), gl = !less.matches && canvas.getContext("webgl", { premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
