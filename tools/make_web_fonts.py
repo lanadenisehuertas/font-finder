@@ -13,7 +13,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
 TEXT = [*range(0x20, 0x7F), *range(0xA0, 0x180), *range(0x2010, 0x2027), 0x2030, 0x2039, 0x203A, *range(0x20A0, 0x20C1), 0x2122, 0x2190, 0x2192, 0x2212]
 # file, name on the page, fixed axis values (None in a pair keeps the axis variable)
 FONTS = [
-    ("archivo", "Archivo", {}), ("unbounded", "Unbounded", {"wght": 800}), ("gloock", "Gloock", None), ("anybody", "Anybody", {}), ("jacquard", "Jacquard 24", None),
+    ("archivo", "Archivo", {"wdth": 100, "wght": (400, 800)}), ("unbounded", "Unbounded", {"wght": 800}), ("gloock", "Gloock", None), ("anybody", "Anybody", {}), ("jacquard", "Jacquard 24", None),
     ("bigshoulders", "Big Shoulders", {"wght": 800, "opsz": 72}), ("bagel", "Bagel Fat One", None), ("unica", "Unica One", None), ("climate", "Climate Crisis", {"YEAR": 1979}),
     ("martianmono", "Martian Mono", {"wght": 500, "wdth": 87.5}), ("pacifico", "Pacifico", None), ("league", "League Gothic", {"wdth": 100}),
 ]

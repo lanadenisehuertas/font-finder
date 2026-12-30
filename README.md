@@ -56,7 +56,7 @@ If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File t
 | `tools` | Packaging, benchmark and scripts that test the running app |
 | `site` | The landing page |
 
-The landing page is plain HTML, CSS and JavaScript with no build step. Its paper textures come from `tools/make_paper.py`, its cut-down fonts from `tools/make_web_fonts.py`, and its pictures of the app from `tools/web-shots.ps1` and `tools/web-film.ps1`. To publish it, run `vercel deploy --prod` from a copy of `site/` in a folder named `font-finder`.
+The landing page is plain HTML, CSS and JavaScript with no build step. Its cut-down fonts come from `tools/make_web_fonts.py`, and its pictures of the app from `tools/web-shots.ps1`. The app window on the page is a working sample written in `site/window.js`. Vercel publishes `site/` each time `main` changes, and builds a preview for each pull request.
 
 Set `FONTFINDER_DATA` to a folder to run the app without touching your own library.
 
