@@ -3,19 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Font Finder: see your text in all your fonts</title>
-<meta name="description" content="A free Windows app. Type a line once and see it in all the fonts installed on your PC, with the ones that are too wide or missing a character marked.">
+<title>Font Finder for Windows: see your text in all your fonts</title>
+<meta name="description" content="A free font viewer for Windows. Type a line once and preview it in all the fonts installed on your PC. It marks the ones that are too wide or missing a character.">
 <meta name="theme-color" content="#ddd4d0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Font Finder">
+<meta property="og:url" content="https://font-finder-tan.vercel.app/">
 <meta property="og:title" content="Font Finder">
 <meta property="og:description" content="Type a line once and see it in all the fonts installed on your PC. Free, for Windows.">
 <link rel="canonical" href="https://font-finder-tan.vercel.app/">
 <meta property="og:image" content="https://font-finder-tan.vercel.app/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="window.js">
 <link rel="preload" href="fonts.json" as="fetch" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Font Finder",
+      "alternateName": ["Font Finder for Windows", "font-finder-tan.vercel.app"],
+      "url": "https://font-finder-tan.vercel.app/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Font Finder",
+      "description": "A free font viewer for Windows. Type a line once and see it in all the fonts installed on your PC.",
+      "url": "https://font-finder-tan.vercel.app/",
+      "image": "https://font-finder-tan.vercel.app/img/card.jpg",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Windows 11, Windows 10",
+      "softwareVersion": "0.1.1",
+      "license": "https://github.com/lanadenisehuertas/font-finder/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip",
+      "sameAs": "https://github.com/lanadenisehuertas/font-finder",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -37,7 +70,7 @@
   <div class="pitch">
     <h1><span class="lead">See your text<br>in all your</span> <span class="cast"><span id="cast" class="slant">fonts.</span></span></h1>
     <div class="dim"><span>Shown in <span id="cast-name">Gloock</span></span><button type="button" id="next">Next font</button></div>
-    <p>Font Finder is a free Windows app. Type a line once and it shows that line in all the fonts installed on your PC. The ones that are too wide or missing a character are marked.</p>
+    <p>Font Finder is a free font viewer for Windows. Type a line once and it shows that line in all the fonts installed on your PC. The ones that are too wide or missing a character are marked.</p>
     <p class="go"><button type="button" class="button send">Send the link to your PC</button><a class="button" href="https://github.com/lanadenisehuertas/font-finder/releases/download/v0.1.1/FontFinder-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a><span>No account. Your fonts and text stay on your PC.</span></p>
   </div>
 </section>
