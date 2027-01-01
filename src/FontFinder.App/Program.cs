@@ -9,8 +9,20 @@ public static class Program
 {
     public static string DataFolder => Environment.GetEnvironmentVariable("FONTFINDER_DATA") is { Length: > 0 } f ? f : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Font Finder");
 
+    /// <summary>Starts the same file as the limited process that reads font files, so the download is one file.</summary>
+    public const string ReadFonts = "--read-fonts";
+
     [STAThread]
     public static int Main(string[] args)
+    {
+        if (args is not [ReadFonts]) return Open(args);
+        Core.Index.IndexWorker.Run(Console.OpenStandardInput(), Console.OpenStandardOutput());
+        return 0;
+    }
+
+    // Separate, so that a font reader never loads the interface.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static int Open(string[] args)
     {
         Bench.Reached("Main"); var folder = DataFolder; var id = "FontFinder." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(folder.ToLowerInvariant())))[..16];
         // One palette per data folder. A second start brings the first one forward.
@@ -20,7 +32,7 @@ public static class Program
         // Work started before the message loop must still come back to this thread.
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         // The library opens on another thread while Windows loads the interface; together they are most of a start.
-        var ui = Dispatcher.CurrentDispatcher; var opening = Task.Run(() => new AppModel(folder, Path.Combine(AppContext.BaseDirectory, "FontFinder.Worker.exe"), ui));
+        var ui = Dispatcher.CurrentDispatcher; var opening = Task.Run(() => new AppModel(folder, ui));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FontFinder;component/Ui/Theme.xaml") });
         Bench.Reached("Theme"); AppModel model;
         try { model = opening.GetAwaiter().GetResult(); }

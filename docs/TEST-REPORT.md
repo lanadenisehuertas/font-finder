@@ -1,8 +1,8 @@
 # Test report
 
-Version 0.1.1, 30 December 2026.
+Version 0.1.2, 1 January 2027.
 
-Test computer: Ryzen 7 4800H (8 cores, 16 threads), 23.4 GB of memory, Windows 11 Home build 26300, one 1920 × 1080 display. The benchmark ran on the packaged 0.1.0 build. Version 0.1.1 changes only wording, so it was not measured again.
+Test computer: Ryzen 7 4800H (8 cores, 16 threads), 23.4 GB of memory, Windows 11 Home build 26300, one 1920 × 1080 display. The benchmark ran on the packaged 0.1.0 build. Version 0.1.1 changed only wording, so it was not measured. Version 0.1.2 puts the app in one file and was measured on a smaller library, below.
 
 ## Speed
 
@@ -23,6 +23,18 @@ The first scan of the whole library took 75 s in normal use and 237 s with the p
 Starting is slower than the target even with a small library (3.1 to 3.3 s with 22 faces). Most of that time goes to building and drawing the window. The first start after unpacking can take 8 to 14 s, while Windows scans the new files. The palette stays open in the background, and the shortcut brings it back in the times above.
 
 Earlier versions were changed after this benchmark found idle work (20% of one core) and high memory use (218 MB).
+
+### One file, version 0.1.2
+
+Measured with the 861 families (1,672 faces) installed on the same computer. Starts are from single runs, one after another, so small differences mean little.
+
+| Build | File | Open to a filled list, fonts already indexed | Private working set, settled |
+| --- | --- | --- | --- |
+| 0.1.1, a folder of files | 78 MB zip, 193 MB unpacked | 1.0 to 1.3 s | not measured |
+| 0.1.2, one file | 156 MB | 0.8 to 1.3 s | 119 MB |
+| One file, compressed (not released) | 70 MB | 1.1 to 1.5 s | 191 MB |
+
+The large library was not measured again. The first start took 1.6 to 1.9 s and unpacks 10 MB of Windows drawing files to the temporary folder. This was on the computer that built the file. A fresh download can take longer while Windows scans it.
 
 ## Unit tests
 

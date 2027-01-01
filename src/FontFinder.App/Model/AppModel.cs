@@ -45,14 +45,14 @@ public sealed class AppModel : IDisposable
     public event Action? SampleChanged, ResultsChanged, ShortlistChanged, ProgressChanged, CatalogChanged, LookChanged;
     public event Action<Notice>? Noticed;
 
-    public AppModel(string folder, string worker, Dispatcher ui)
+    public AppModel(string folder, Dispatcher ui)
     {
         (Folder, _ui) = (folder, ui);
         Directory.CreateDirectory(folder);
         Library = new LibraryStore(Path.Combine(folder, "library.db"));
         Index = new IndexStore(Path.Combine(folder, "index.db"));
         Renderer = new Renderer(Engine, ui);
-        Indexer = new Indexer(Index, Library, worker);
+        Indexer = new Indexer(Index, Library, Environment.ProcessPath!, null, Program.ReadFonts);
         Sample = Read<Sample>("sample") ?? new Sample();
         _saveSample = new DispatcherTimer(DispatcherPriority.Background, ui) { Interval = TimeSpan.FromSeconds(1) };
         _saveSample.Tick += (_, _) => { _saveSample.Stop(); Library.Set("sample", JsonSerializer.Serialize(Sample)); };

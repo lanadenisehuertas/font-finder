@@ -4,7 +4,7 @@ Font Finder shows the fonts that are on your PC: the ones installed in Windows a
 
 ## Start
 
-Unzip the download anywhere and open `FontFinder.exe`. Nothing is installed. The app is not code-signed, so Windows may say it protected your PC. Choose **More info**, then **Run anyway**, only if you got the file from this project's releases page.
+Put `FontFinder.exe` anywhere and open it. It is one file and nothing is installed. The app is not code-signed, so Windows may say it protected your PC. Choose **More info**, then **Run anyway**, only if you got the file from this project's releases page.
 
 The first start reads every font once. You can use the list while it does that.
 
