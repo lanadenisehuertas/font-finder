@@ -15,7 +15,7 @@ Everything happens on your PC. The app comes with no fonts of its own, has no ac
 
 ## Download
 
-Get `FontFinder-win-x64.zip` from the [releases page](https://github.com/lanadenisehuertas/font-finder/releases), unzip it and open `FontFinder.exe`. There is nothing to install.
+Get `FontFinder.exe` from the [releases page](https://github.com/lanadenisehuertas/font-finder/releases) and open it. It is one 156 MB file, and there is nothing to install.
 
 It has been tested on Windows 11. It should run on 64-bit Windows 10 from version 2004. The app is not code-signed, so Windows asks you to confirm the first time.
 
@@ -41,8 +41,7 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 git clone https://github.com/lanadenisehuertas/font-finder
 cd font-finder
 dotnet test tests\FontFinder.Tests     # unit tests
-tools\package.ps1                      # makes dist\Font Finder\FontFinder.exe
-tools\package.ps1 -Zip                 # also makes the zip
+tools\package.ps1                      # makes dist\Font Finder\FontFinder.exe, the download
 ```
 
 If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File tools\package.ps1`.
@@ -51,7 +50,7 @@ If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File t
 | --- | --- |
 | `src/FontFinder.Core` | Reading fonts, drawing, search, the index and your library |
 | `src/FontFinder.App` | The window |
-| `src/FontFinder.Worker` | A separate process that reads each font file, with a time and memory limit, so a damaged font cannot take the app down |
+| `src/FontFinder.Worker` | The font reader on its own, for the unit tests. The app starts a second copy of itself to read font files, with a time and memory limit, so a damaged font cannot take the window down |
 | `tests` | Unit tests, with fonts generated for this project |
 | `tools` | Packaging, benchmark and scripts that test the running app |
 | `site` | The landing page |

@@ -12,6 +12,7 @@ public sealed class Indexer : IDisposable
     private readonly IndexStore _index;
     private readonly LibraryStore _library;
     private readonly string _worker;
+    private readonly string[] _workerArguments;
     private readonly Func<HashSet<string>> _installed;
     private readonly SemaphoreSlim _one = new(1, 1);
     private readonly List<FileSystemWatcher> _watchers = [];
@@ -31,9 +32,9 @@ public sealed class Indexer : IDisposable
     /// <summary>A pass that started by itself could not finish.</summary>
     public event Action<Exception>? Failed;
 
-    public Indexer(IndexStore index, LibraryStore library, string workerExecutable, Func<HashSet<string>>? installed = null)
+    public Indexer(IndexStore index, LibraryStore library, string workerExecutable, Func<HashSet<string>>? installed = null, params string[] workerArguments)
     {
-        (_index, _library, _worker, _installed) = (index, library, workerExecutable, installed ?? InstalledFonts.Paths);
+        (_index, _library, _worker, _workerArguments, _installed) = (index, library, workerExecutable, workerArguments, installed ?? InstalledFonts.Paths);
         _debounce = new Timer(async _ => { try { await ReconcileAsync(); } catch (Exception e) { Failed?.Invoke(e); } });
     }
 
@@ -118,7 +119,7 @@ public sealed class Indexer : IDisposable
         }
         async Task Work()
         {
-            using var worker = new WorkerClient(_worker);
+            using var worker = new WorkerClient(_worker, null, _workerArguments);
             await foreach (var f in queue.Reader.ReadAllAsync(cancel))
             {
                 _go.Wait(cancel);
